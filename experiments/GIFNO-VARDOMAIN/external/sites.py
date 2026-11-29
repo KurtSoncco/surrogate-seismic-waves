@@ -15,9 +15,11 @@ SITES = (
         "geology_id": "nice",
         "name": "Nice sedimentary basin",
         "tier": "candidate_in_domain",
-        "geometry_committed": False,
-        "reason": "published section only; no downloadable mesh",
+        "geometry_committed": True,
+        "reason": "flat-surface Semblat cosine grid is hashed in external/grids/nice_vs.npz; the 2014 topography is not in that file",
         "citation": "10.1093/gji/ggu256",
+        "grid": "external/grids/nice_vs.npz",
+        "grid_citation": "10.1016/S1631-0713(03)00058-0",
     },
     {
         "geology_id": "thorndon",
