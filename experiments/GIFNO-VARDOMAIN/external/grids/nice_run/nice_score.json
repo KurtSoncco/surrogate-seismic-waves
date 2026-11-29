@@ -1,0 +1,27 @@
+{
+  "checkpoint": "/home/kurt-/surrogate-seismic-waves/checkpoints/vardomain/v2_ablations/P128n128",
+  "dtype": "float32",
+  "device": "cuda",
+  "n_stations": 100,
+  "stride_m": 20,
+  "f1_hz": 1.1538461538461537,
+  "f2_hz": 3.4615384615384612,
+  "bands": {
+    "0.4-2.5": {
+      "log_l1": 0.0943287777759376,
+      "pearson_log": 0.8606348539523211,
+      "g_l1": 0.0943287772989582
+    },
+    "2.5-10": {
+      "log_l1": 0.2932180495627853,
+      "pearson_log": 0.6973935683266952,
+      "g_l1": 0.2932180480640669
+    },
+    "0.1-10": {
+      "log_l1": 0.12723789265163646,
+      "pearson_log": 0.8061461053769691,
+      "g_l1": 0.12723789223345394
+    }
+  },
+  "comparison": "P128n128 |TF| = |TF_column| exp(g) against OpenSees surface/outcrop"
+}

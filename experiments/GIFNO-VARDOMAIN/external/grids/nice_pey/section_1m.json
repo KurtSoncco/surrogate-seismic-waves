@@ -1,0 +1,43 @@
+{
+  "geology_id": "nice_pey",
+  "mesh_m": 1.0,
+  "row_0": "free surface",
+  "z_positive": "down",
+  "source": "Peyrusse et al. 2014 Figure 12, columns started at the printed surface",
+  "derived_from": "nice_pey.h5",
+  "solve": "savio job 42202769 cancelled",
+  "flat_surface": true,
+  "stations_m": {
+    "R1": 239.6,
+    "R2": 780.8,
+    "NLIB": 1250.5,
+    "R3": 1502.5
+  },
+  "sediment_thickness_m": {
+    "min": 0.0,
+    "max": 41.0,
+    "at_x_m": 1311.5
+  },
+  "printed_surface_z_m": {
+    "min": 1.3095238095238095,
+    "max": 16.30952380952381
+  },
+  "grid_sha256": "e2294fe22ab474b9ce3cee64703b2da7b5355f16955687a3a1f2e574b69b5d7e",
+  "meta": {
+    "width_m": 2100.0,
+    "depth_m": 79.0,
+    "encoder_cells": 79,
+    "flat_surface": true,
+    "elastic_half_space": true,
+    "vs_min": 180.0,
+    "vs_max": 1000.0,
+    "impedance_ratio": 5.55555534362793
+  },
+  "eligibility": {
+    "tier": "extrapolation",
+    "reasons": [
+      "width outside 500-2000 m"
+    ],
+    "confirmatory": false
+  }
+}

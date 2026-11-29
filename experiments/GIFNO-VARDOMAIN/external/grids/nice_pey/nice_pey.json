@@ -1,0 +1,96 @@
+{
+  "geology_id": "nice_pey",
+  "source": "Peyrusse, Glinsky, G\u00e9lis, and Lanteri, Geophys. J. Int. 199, 315, 2014",
+  "doi": "10.1093/gji/ggu256",
+  "digitized_from": "Figure 12",
+  "parent_model": "Cerema 3-D Nice model, Bertrand et al. 2007, 10 m grid",
+  "figure": "nice_pey.png",
+  "grid": "nice_pey_vs.npz",
+  "h5": "nice_pey.h5",
+  "solve": "not run",
+  "flat_surface": false,
+  "z_positive": "down",
+  "cell_m": 1.0,
+  "axis_width_m": 2100.0,
+  "axis_depth_m": 80.0,
+  "paper_calculation_depth_m": 75.0,
+  "vertical_scale_on_figure": 5,
+  "media": {
+    "1": {
+      "vs": 180.0,
+      "vp": 440.0,
+      "rho": 1900.0
+    },
+    "4": {
+      "vs": 330.0,
+      "vp": 808.0,
+      "rho": 2100.0
+    },
+    "5": {
+      "vs": 250.0,
+      "vp": 612.0,
+      "rho": 1800.0
+    },
+    "6": {
+      "vs": 300.0,
+      "vp": 734.0,
+      "rho": 2100.0
+    },
+    "8": {
+      "vs": 290.0,
+      "vp": 710.0,
+      "rho": 2000.0
+    }
+  },
+  "bedrock": {
+    "media": 255,
+    "vs": 1000.0,
+    "vp": 2449.0,
+    "rho": 2100.0
+  },
+  "media_absent_as_beds": [
+    2,
+    3,
+    7,
+    9
+  ],
+  "stations_m": {
+    "R1": 239.6,
+    "R2": 780.8,
+    "NLIB": 1250.5,
+    "R3": 1502.5
+  },
+  "surface_z_m": {
+    "min": 1.3095238095238095,
+    "median_flanks": 8.452380952380953,
+    "max": 16.30952380952381
+  },
+  "sediment_span_m": [
+    507.5,
+    1563.5
+  ],
+  "soil_thickness_m": {
+    "max": 41,
+    "at_x_m": 1311.5
+  },
+  "damping": "Paper uses Qp = Vp/10 and Qs = Vs/10. This folder does not set Rayleigh zeta.",
+  "grid_sha256": "71887b20c05924de410b57271229ebf7687343223a4e7e44b15e11044f75a9f0",
+  "meta": {
+    "width_m": 2100.0,
+    "depth_m": 80.0,
+    "encoder_cells": 80,
+    "flat_surface": false,
+    "elastic_half_space": true,
+    "vs_min": 180.0,
+    "vs_max": 1000.0,
+    "impedance_ratio": 5.555555555555555
+  },
+  "eligibility": {
+    "tier": "extrapolation",
+    "reasons": [
+      "width outside 500-2000 m",
+      "topography is not a flat surface"
+    ],
+    "confirmatory": false
+  }
+}

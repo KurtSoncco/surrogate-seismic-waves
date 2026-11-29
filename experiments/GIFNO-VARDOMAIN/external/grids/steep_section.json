@@ -1,0 +1,30 @@
+{
+  "geology_id": "steep",
+  "source": "constructed steep basin; not a published city profile",
+  "flank_m": 20.0,
+  "basin_m": 120.0,
+  "basin_x_m": [
+    850.0,
+    1150.0
+  ],
+  "edge_m": 20.0,
+  "vs_soil_mps": 300.0,
+  "vs_rock_mps": 1400.0,
+  "grid_sha256": "bba0213d9619a48dc2b24b316fcf2f4813d171c3dd8e30aff8b8156f583d6911",
+  "meta": {
+    "width_m": 2000.0,
+    "depth_m": 150.0,
+    "encoder_cells": 150,
+    "flat_surface": true,
+    "elastic_half_space": true,
+    "vs_min": 300.0,
+    "vs_max": 1400.0,
+    "impedance_ratio": 4.666666666666667
+  },
+  "eligibility": {
+    "tier": "in_domain",
+    "reasons": [],
+    "confirmatory": true
+  },
+  "solve": "not run"
+}

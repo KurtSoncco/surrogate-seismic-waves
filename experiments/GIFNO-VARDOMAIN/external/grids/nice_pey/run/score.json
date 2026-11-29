@@ -1,0 +1,29 @@
+{
+  "dtype": "float32",
+  "device": "cuda",
+  "n_stations": 75,
+  "stride_m": 20,
+  "f1_hz": 1.7987369370724005,
+  "f2_hz": 5.396210811217202,
+  "bands": {
+    "0.4-2.5": {
+      "operator_log_l1": 0.040863766655473754,
+      "column_log_l1": 0.032187303189543846,
+      "pearson_operator": 0.9605409736348491,
+      "pearson_column": 0.9683468744909314
+    },
+    "2.5-10": {
+      "operator_log_l1": 0.25226889798383595,
+      "column_log_l1": 0.2117052795653824,
+      "pearson_operator": 0.5488199690498466,
+      "pearson_column": 0.6103080815337273
+    },
+    "0.1-10": {
+      "operator_log_l1": 0.09333674567202811,
+      "column_log_l1": 0.077225367198171,
+      "pearson_operator": 0.7664563812531349,
+      "pearson_column": 0.804490363968023
+    }
+  },
+  "comparison": "P128n128 |TF| = |TF_column| exp(g) against OpenSees surface/outcrop"
+}

@@ -1,0 +1,39 @@
+{
+  "geology_id": "nice_pey",
+  "mesh_m": 1.0,
+  "profile_x_m": [
+    250.0,
+    1750.0
+  ],
+  "derived_from": "section_1m.npz",
+  "row_0": "free surface",
+  "z_positive": "down",
+  "solve": "savio job 42202824",
+  "flat_surface": true,
+  "stations_m": {
+    "R2": 780.8,
+    "NLIB": 1250.5,
+    "R3": 1502.5
+  },
+  "sediment_thickness_m": {
+    "min": 0.0,
+    "max": 41.0,
+    "at_x_m": 1311.5
+  },
+  "grid_sha256": "d887ac5841f111f415cdeab126dd8e803e142c56963bbe8f10bf6e5e618229cd",
+  "meta": {
+    "width_m": 1500.0,
+    "depth_m": 79.0,
+    "encoder_cells": 79,
+    "flat_surface": true,
+    "elastic_half_space": true,
+    "vs_min": 180.0,
+    "vs_max": 1000.0,
+    "impedance_ratio": 5.55555534362793
+  },
+  "eligibility": {
+    "tier": "in_domain",
+    "reasons": [],
+    "confirmatory": true
+  }
+}

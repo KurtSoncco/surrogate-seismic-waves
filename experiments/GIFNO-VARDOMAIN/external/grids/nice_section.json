@@ -1,0 +1,32 @@
+{
+  "geology_id": "nice",
+  "source": "Semblat, Paolucci, Duval, C. R. Geoscience 335 (2003), doi:10.1016/S1631-0713(03)00058-0",
+  "amplitudes": "h1=64 m and h2=32 m, IFSTTAR BLPC restatement of the same formulas",
+  "omitted": "Peyrusse et al. GJI 2014 topography is not in this grid; the free surface is flat",
+  "sediment_span_m": [
+    -1155.850491405517,
+    1025.2844024267488
+  ],
+  "crop_origin_m": -1065.283044489384,
+  "junction_x_m": -28.914221179432943,
+  "vs_soil_mps": 300.0,
+  "vs_rock_mps": 1400.0,
+  "acoustic_impedance_ratio": 5.366666666666666,
+  "grid_sha256": "bca5f62c70f7e0bdda8b9730fcf209203c882974609f2982b8d22c477a2f48ed",
+  "meta": {
+    "width_m": 2000.0,
+    "depth_m": 75.0,
+    "encoder_cells": 75,
+    "flat_surface": true,
+    "elastic_half_space": true,
+    "vs_min": 300.0,
+    "vs_max": 1400.0,
+    "impedance_ratio": 4.666666666666667
+  },
+  "eligibility": {
+    "tier": "in_domain",
+    "reasons": [],
+    "confirmatory": true
+  },
+  "solve": "not run"
+}
