@@ -121,6 +121,9 @@ def collect_channel_ablation() -> list[dict[str, float | int | str]]:
     minimal_dip_test = None
     minimal_bits_dip_test = None
 
+    ood_all_path = STAGING_DIR / "ood_dipping_all_eval.json"
+    ood_all = json.loads(ood_all_path.read_text(encoding="utf-8")) if ood_all_path.exists() else {}
+
     for arm, label in ARM_ORDER:
         ev_path = ABLATION_ROOT / arm / "eval_v3.json"
         cfg_path = ABLATION_ROOT / arm / "config.json"
@@ -137,11 +140,19 @@ def collect_channel_ablation() -> list[dict[str, float | int | str]]:
         dip_test_hi = float(sm["ood_dipping:test"]["bands"]["high"]["skill"])
         dip_test_mid = float(sm["ood_dipping:test"]["bands"]["mid"]["skill"])
 
+        dip_all_entry = ood_all.get(arm, {})
+        dip_all_bands = dip_all_entry.get("bands", {})
+        dip_all_s = float(dip_all_bands.get("overall", {}).get("skill", float("nan")))
+        dip_all_harm = float(dip_all_entry.get("harm_rate_overall", float("nan")))
+
         iid_bits = _info_bits(iid_s)
         dip_test_bits = _info_bits(dip_test_s)
+        dip_all_bits = _info_bits(dip_all_s) if not math.isnan(dip_all_s) else float("nan")
         if arm == "minimal":
             minimal_dip_test = dip_test_s
             minimal_bits_dip_test = dip_test_bits
+            minimal_dip_all = dip_all_s
+            minimal_bits_dip_all = dip_all_bits
 
         rows.append(
             {
@@ -157,12 +168,17 @@ def collect_channel_ablation() -> list[dict[str, float | int | str]]:
                 "ood_dip_test_high_skill": dip_test_hi,
                 "ood_dip_test_err_ratio": _err_ratio(dip_test_s),
                 "ood_dip_test_info_bits": dip_test_bits,
+                "ood_dip_all_skill": dip_all_s,
+                "ood_dip_all_harm": dip_all_harm,
+                "ood_dip_all_info_bits": dip_all_bits,
             }
         )
 
     for r in rows:
         r["delta_dip_test_skill_vs_min"] = float(r["ood_dip_test_skill"]) - float(minimal_dip_test)
         r["delta_dip_test_bits_vs_min"] = float(r["ood_dip_test_info_bits"]) - float(minimal_bits_dip_test)
+        r["delta_dip_all_skill_vs_min"] = float(r["ood_dip_all_skill"]) - float(minimal_dip_all)
+        r["delta_dip_all_bits_vs_min"] = float(r["ood_dip_all_info_bits"]) - float(minimal_bits_dip_all)
     return rows
 
 
@@ -257,15 +273,15 @@ def main() -> None:
         "",
         "## 2. Physical Channel Complexity vs. IID & OOD Generalization (6-Arm Ablation)",
         "",
-        "| Arm | Active Ch | IID Test Skill | IID Gain (bits) | OOD Dip Test Skill | OOD Dip Gain (bits) | $\\Delta S_{\\mathrm{dip}}$ vs Minimal | $\\Delta I_{\\mathrm{dip}}$ (bits) |",
+        "| Arm | Active Ch | IID Test Skill | IID Gain (bits) | OOD Dip All ($n=960$) Skill | OOD Dip All Gain (bits) | OOD Dip Test ($n=90$) Skill | $\\Delta I_{\\mathrm{dip,all}}$ (bits) |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in ablation_rows:
         md_lines.append(
             f"| {r['label']} | {r['n_active_channels']} | {r['iid_test_skill']:.4f} | "
-            f"{r['iid_test_info_bits']:.3f} | {r['ood_dip_test_skill']:.4f} | "
-            f"{r['ood_dip_test_info_bits']:.3f} | {r['delta_dip_test_skill_vs_min']:+.4f} | "
-            f"{r['delta_dip_test_bits_vs_min']:+.3f} |"
+            f"{r['iid_test_info_bits']:.3f} | {r['ood_dip_all_skill']:.4f} | "
+            f"{r['ood_dip_all_info_bits']:.3f} | {r['ood_dip_test_skill']:.4f} | "
+            f"{r['delta_dip_all_bits_vs_min']:+.3f} |"
         )
 
     md_lines.extend(
@@ -283,6 +299,54 @@ def main() -> None:
         md_lines.append(
             f"| {r['method']} | {r['e_l1_overall']:.4f} | {r['skill_overall']:.4f} | "
             f"{r['err_reduction_ratio']:.2f}× | {r['info_gain_bits']:+.3f} | {m0} | {h1} |"
+        )
+
+    ood_all_path = STAGING_DIR / "ood_dipping_all_eval.json"
+    ood_all = json.loads(ood_all_path.read_text(encoding="utf-8")) if ood_all_path.exists() else {}
+    ood_rows = []
+    for label, key_all, ckpt_dir in [
+        ("GSR-ResNO (IID-500m)", "h3_s0_iid_500m", REPO / "checkpoints" / "vardomain" / "v3_operator" / "h3_s0_iid_500m"),
+        ("GSR-ResNO (IID-LocalScale)", "h4_iid_local_scale", REPO / "checkpoints" / "vardomain" / "v3_operator" / "h4_iid_local_scale"),
+    ]:
+        ev_p = ckpt_dir / "eval_v3.json"
+        if ev_p.exists():
+            ev = json.loads(ev_p.read_text(encoding="utf-8"))
+            sm = ev["splits_masked_fres"]
+            s_tst = float(sm["ood_dipping:test"]["bands"]["overall"]["skill"])
+            all_entry = ood_all.get(key_all, {})
+            all_bands = all_entry.get("bands", {})
+            s_all = float(all_bands.get("overall", {}).get("skill", float("nan")))
+            s_all_mid = float(all_bands.get("mid", {}).get("skill", float("nan")))
+            s_all_hi = float(all_bands.get("high", {}).get("skill", float("nan")))
+            harm_all = float(all_entry.get("harm_rate_overall", float("nan")))
+            ood_rows.append(
+                {
+                    "method": label,
+                    "ood_dip_all_skill": s_all,
+                    "ood_dip_all_mid_skill": s_all_mid,
+                    "ood_dip_all_high_skill": s_all_hi,
+                    "ood_dip_all_harm": harm_all,
+                    "ood_dip_all_err_ratio": _err_ratio(s_all),
+                    "ood_dip_all_bits": _info_bits(s_all),
+                    "ood_dip_test_skill": s_tst,
+                    "ood_dip_test_bits": _info_bits(s_tst),
+                }
+            )
+
+    md_lines.extend(
+        [
+            "",
+            "## 4. Zero-Shot OOD Dipping (`cache_t2/ood_dipping`, $f_2 = 10.0\\text{ Hz}$, 32 dip angles in $[-2.94^\\circ, +2.85^\\circ]$): `IID-500m` vs. `IID-LocalScale`",
+            "",
+            "| Method | Dip All ($n=960$) Skill | Dip All Mid / High | Harm Rate | Error Ratio | Dip All Gain (bits) | Dip Test ($n=90$) Skill |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ]
+    )
+    for r in ood_rows:
+        md_lines.append(
+            f"| {r['method']} | {r['ood_dip_all_skill']:.4f} | {r['ood_dip_all_mid_skill']:.4f} / {r['ood_dip_all_high_skill']:.4f} | "
+            f"{100.0 * r['ood_dip_all_harm']:.2f}% | {r['ood_dip_all_err_ratio']:.2f}× | "
+            f"{r['ood_dip_all_bits']:+.3f} | {r['ood_dip_test_skill']:.4f} |"
         )
 
     report_path = STAGING_DIR / "complexity_info_gain_report.md"
