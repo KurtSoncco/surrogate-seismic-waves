@@ -366,6 +366,7 @@ def try_relative(pack: dict, res_1d: dict, out_dir: Path) -> None:
         _write_skip(out_dir, f"{type(exc).__name__}: {exc}")
         return
     x_st = station_x_m()
+    nodes = np.array([window_node_index(float(v)) for v in x_st], dtype=np.int64)
     freq, tf_gt, _ = outcrop_reference_transfer_function(pack, nodes)
     tf_1d = section_tf_1d(freq, pack["vs"], x_st, "outcrop")
     i0 = int(np.flatnonzero(np.isclose(x_st, 0.0))[0])

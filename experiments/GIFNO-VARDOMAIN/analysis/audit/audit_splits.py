@@ -6,7 +6,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from common import AUDIT, BOX, CACHE, CKPT, REPO, provenance, save_fig, use_agg
+from common import AUDIT, BOX, CACHE, CKPT, provenance, save_fig, use_agg
 from build_cache import manifold_holdout, split_by_group
 
 SCALAR_COLUMNS = ("cov", "impedance", "f0_hz", "H_m", "width_m", "zeta_mean")

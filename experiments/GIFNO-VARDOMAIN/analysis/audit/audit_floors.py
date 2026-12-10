@@ -619,7 +619,7 @@ def plot(ppw: pd.DataFrame, signal: pd.DataFrame, floor: dict, path: Path) -> No
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(1, 2, figsize=(9.6, 4.2))
-    part = ppw[ppw["read_ok"] == True] if "read_ok" in ppw.columns else ppw
+    part = ppw[ppw["read_ok"].astype(bool)] if "read_ok" in ppw.columns else ppw
     if len(part) and "ppw_at_vs_min" in part.columns:
         axes[0].bar(np.arange(len(part)), part["ppw_at_vs_min"].to_numpy(), color="C0")
         axes[0].set_xticks(np.arange(len(part)), part["campaign"].tolist(), rotation=20, ha="right")

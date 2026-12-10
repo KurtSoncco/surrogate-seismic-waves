@@ -504,7 +504,7 @@ def fig09_nice_basin(nice_pack: dict) -> None:
 
     # Top-left: OpenSees Truth g(x, f)
     ax1 = fig.add_axes([0.07, 0.44, 0.39, 0.37])
-    im1 = ax1.pcolormesh(_edges(x), _edges(freq, log=True), nice_pack["g_true"].T, cmap="RdBu_r", norm=norm_g, shading="flat")
+    ax1.pcolormesh(_edges(x), _edges(freq, log=True), nice_pack["g_true"].T, cmap="RdBu_r", norm=norm_g, shading="flat")
     ax1.set_yscale("log")
     ax1.set_ylim(0.3, 10.0)
     ax1.set_yticks([0.4, 1, 2.5, 5, 10], ["0.4", "1", "2.5", "5", "10"])

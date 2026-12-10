@@ -555,7 +555,6 @@ def write_summary(census_rows, cov_rows, ppw_rows, sig_rows, real_rows, pod_rows
 
     iid = grab(census_rows, family="iid")
     dip = grab(census_rows, family="ood_dipping")
-    tri = grab(census_rows, family="ood_three_layer")
     man = grab(census_rows, family="manifold")
     sig_low = grab(sig_rows, family="ood_three_layer", split="test", band="low")
     sig_mid = grab(sig_rows, family="ood_three_layer", split="test", band="mid")

@@ -30,7 +30,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 import torch
 import torch.nn.functional as F
 
@@ -316,7 +315,7 @@ def run_meshfree_superres_and_cert(
         # Spectral SR 1x -> 4x at center station
         qc = torch.tensor([[250.0 + pk_ex["pad_m"]]], dtype=torch.float32, device=device)
         g_f1 = model.forward_fields(pk_ex["log_vs"], pk_ex["log_zeta"], pk_ex["row_mask"], pk_ex["log_f1"], pk_ex["log_f2"], qc, torch.zeros((1, 1, f1_t.numel()), device=device), f1_t)["g_pred"][0, 0].float().cpu().numpy()
-        g_f2 = model.forward_fields(pk_ex["log_vs"], pk_ex["log_zeta"], pk_ex["row_mask"], pk_ex["log_f1"], pk_ex["log_f2"], qc, torch.zeros((1, 1, f2_t.numel()), device=device), f2_t)["g_pred"][0, 0].float().cpu().numpy()
+        _ = model.forward_fields(pk_ex["log_vs"], pk_ex["log_zeta"], pk_ex["row_mask"], pk_ex["log_f1"], pk_ex["log_f2"], qc, torch.zeros((1, 1, f2_t.numel()), device=device), f2_t)["g_pred"][0, 0].float().cpu().numpy()
         g_f4 = model.forward_fields(pk_ex["log_vs"], pk_ex["log_zeta"], pk_ex["row_mask"], pk_ex["log_f1"], pk_ex["log_f2"], qc, torch.zeros((1, 1, f4_t.numel()), device=device), f4_t)["g_pred"][0, 0].float().cpu().numpy()
         sr_shared_err = float(np.max(np.abs(g_f4[::4] - g_f1[: g_f4[::4].size])))
         df_grad = np.abs(np.diff(g_f4) / np.diff(np.log(freq_4x)))

@@ -28,7 +28,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from data import (
-    STAGE_UNIFIED, KIND_RUN, Cache, WindowSet, _loader_threads, eval_records, manifold_folds,
+    STAGE_UNIFIED, Cache, WindowSet, _loader_threads, eval_records, manifold_folds,
     manifold_pair_group_ids, training_records,
 )
 from encoding import CONTEXT_M, ENCODINGS
@@ -311,7 +311,7 @@ def moving_mean(values: list[float], window: int) -> float:
 
 def _objective(args, model, pred, target, prior, valid, info, freq, freq_weight, vrba_weights, epoch):
     """The selected loss. Depth reconstruction is added for the column autoencoder."""
-    from spectral_loss import hybrid_loss, linear_tf, rel_l1, spectral_binned_loss
+    from spectral_loss import hybrid_loss, linear_tf, rel_l1
     from vrba import grad_norm_balance, weighted_residual
 
     residual = args.target == "residual"

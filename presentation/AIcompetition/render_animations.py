@@ -152,7 +152,9 @@ def render_clip_02_1d_vs_2d(sec_pack: dict) -> None:
     ax1.set_title("1D: single soil column", color=ONED, fontsize=17, pad=10)
     ax1.text(0.5, nz + 14, "Vertical waves only", ha="center", va="top", fontsize=14, color=MUTED)
     for sp in ax1.spines.values():
-        sp.set_visible(True); sp.set_color(ONED); sp.set_linewidth(2.2)
+        sp.set_visible(True)
+        sp.set_color(ONED)
+        sp.set_linewidth(2.2)
 
     # Dynamic 1D wave pulse marker
     wave1d_line, = ax1.plot([], [], color="white", lw=4.0, solid_capstyle="round")
@@ -164,7 +166,9 @@ def render_clip_02_1d_vs_2d(sec_pack: dict) -> None:
     ax2.set_ylabel("Depth (m)")
     t2_title = ax2.set_title("2D: spatially variable soil + dipping bedrock", color=AI, fontsize=17, pad=10, alpha=0.0)
     for sp in ax2.spines.values():
-        sp.set_visible(True); sp.set_color(AI); sp.set_linewidth(2.2)
+        sp.set_visible(True)
+        sp.set_color(AI)
+        sp.set_linewidth(2.2)
 
     # Animated 2D wavefront arcs + reflected rays
     ray1, = ax2.plot([], [], color="white", lw=3.0)
@@ -176,7 +180,9 @@ def render_clip_02_1d_vs_2d(sec_pack: dict) -> None:
 
     # Overlay badge for "thousands of realizations: out of reach"
     ax_ov = fig.add_axes([0.44, BOT_SAFE + 0.14, 0.44, 0.36])
-    ax_ov.set_xlim(0, 10); ax_ov.set_ylim(0, 6); ax_ov.axis("off")
+    ax_ov.set_xlim(0, 10)
+    ax_ov.set_ylim(0, 6)
+    ax_ov.axis("off")
     ov_bg = mpatches.FancyBboxPatch((0.2, 0.2), 9.6, 5.6, boxstyle="round,pad=0.1,rounding_size=0.4", facecolor="#002244", edgecolor=GOLD, lw=2.5, alpha=0.0)
     ax_ov.add_patch(ov_bg)
     ov_num = ax_ov.text(5.0, 3.9, "", ha="center", va="center", fontsize=34, fontweight="bold", color=GOLD, alpha=0.0)
@@ -264,7 +270,9 @@ def render_clip_03_why_ai(sec_pack: dict) -> None:
     for fi in range(n_frames):
         t = fi / FPS
         ax.clear()
-        ax.set_xlim(0, W); ax.set_ylim(H, 0); ax.axis("off")
+        ax.set_xlim(0, W)
+        ax.set_ylim(H, 0)
+        ax.axis("off")
 
         if t < 3.1:
             # Official AlphaFold 3 with smooth Ken Burns zoom
@@ -342,11 +350,14 @@ def render_clip_04_neural_operator(sec_pack: dict, cache: Cache) -> None:
             ax1.axvline(scan_x, color=GOLD, lw=3.5)
             ax1.axvspan(max(0, scan_x - 70), scan_x, color=GOLD, alpha=0.22)
             ax1.set_title(r"Input: 2D site $V_s(x, z)$", color=NAVY, fontsize=16, pad=10)
-            ax1.set_xlabel("Distance (m)"); ax1.set_ylabel("Depth (m)")
+            ax1.set_xlabel("Distance (m)")
+            ax1.set_ylabel("Depth (m)")
 
             # Animated Neural Operator network in middle!
             axm = fig.add_axes([0.39, BOT_SAFE + 0.11, 0.21, 0.48])
-            axm.set_xlim(0, 10); axm.set_ylim(0, 10); axm.axis("off")
+            axm.set_xlim(0, 10)
+            axm.set_ylim(0, 10)
+            axm.axis("off")
             axm.add_patch(mpatches.FancyBboxPatch((0.4, 0.6), 9.2, 8.8, boxstyle="round,pad=0.2,rounding_size=0.6", facecolor="#0B1F3A", edgecolor=AI, lw=2.8))
             axm.text(5.0, 8.6, "Neural Operator", ha="center", va="center", fontsize=16, fontweight="bold", color="white")
             axm.text(5.0, 7.6, "Global Spectral + Local Conv", ha="center", va="center", fontsize=11.5, color="#8CE0B8")
@@ -375,12 +386,14 @@ def render_clip_04_neural_operator(sec_pack: dict, cache: Cache) -> None:
             ax2.pcolormesh(_edges(x), _edges(freq, log=True), tf_masked.T, cmap="magma", norm=LogNorm(0.25, 8.0), shading="flat")
             if k_vis < len(x):
                 ax2.axvline(x[k_vis - 1], color=GOLD, lw=3.0)
-            ax2.set_yscale("log"); ax2.set_ylim(0.15, 10.0)
+            ax2.set_yscale("log")
+            ax2.set_ylim(0.15, 10.0)
             ax2.set_yticks([0.2, 0.5, 1, 2, 5, 10], ["0.2", "0.5", "1", "2", "5", "10"])
             ax2.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
             ax2.set_xlim(x[0], x[-1])
             ax2.set_title(r"AI Output: $|TF(x, f)|$", color=AI, fontsize=16, pad=10)
-            ax2.set_xlabel("Station position (m)"); ax2.set_ylabel("Frequency (Hz)")
+            ax2.set_xlabel("Station position (m)")
+            ax2.set_ylabel("Frequency (Hz)")
 
         elif t < 8.1:
             # --- Part B: Animated 8,941 OpenSees training simulations ---
@@ -407,7 +420,8 @@ def render_clip_04_neural_operator(sec_pack: dict, cache: Cache) -> None:
                 cax.text(0.06, 0.67, desc, fontsize=12.5, color=MUTED, va="top", alpha=u)
                 iax = fig.add_axes([x0 + 0.018, BOT_SAFE + 0.10, w - 0.036, 0.29])
                 iax.imshow(img_vs, aspect="auto", origin="upper", cmap=CMAP_VS, norm=LogNorm(150, 2400), alpha=u)
-                iax.set_xticks([0, img_vs.shape[1] - 1], ["0", wlbl]); iax.set_yticks([])
+                iax.set_xticks([0, img_vs.shape[1] - 1], ["0", wlbl])
+                iax.set_yticks([])
 
         else:
             # --- Part C: Physics-guided dual-path AI animation ---
@@ -416,7 +430,9 @@ def render_clip_04_neural_operator(sec_pack: dict, cache: Cache) -> None:
             fig.text(0.05, 0.880, "Combines analytical 1D wave physics with a 2D neural scattering operator in one forward pass", fontsize=15, color=MUTED, va="top")
 
             ax = fig.add_axes([0.04, BOT_SAFE + 0.04, 0.92, 0.62])
-            ax.set_xlim(0, 100); ax.set_ylim(0, 60); ax.axis("off")
+            ax.set_xlim(0, 100)
+            ax.set_ylim(0, 60)
+            ax.axis("off")
 
             def box(x0, y0, bw, bh, title, body, fc, ec, tc, al=1.0, lw=2.5):
                 ax.add_patch(mpatches.FancyBboxPatch((x0, y0), bw, bh, boxstyle="round,pad=0.6,rounding_size=2.0", facecolor=fc, edgecolor=ec, lw=lw, alpha=al))
@@ -426,7 +442,8 @@ def render_clip_04_neural_operator(sec_pack: dict, cache: Cache) -> None:
             def draw_flow_arrow(p0, p1, color, prog, phase):
                 if prog <= 0.02:
                     return
-                x0, y0 = p0; x1, y1 = p1
+                x0, y0 = p0
+                x1, y1 = p1
                 xe = x0 + (x1 - x0) * prog
                 ye = y0 + (y1 - y0) * prog
                 ax.annotate("", xy=(xe, ye), xytext=(x0, y0), arrowprops=dict(arrowstyle="->,head_width=0.45,head_length=0.55", color=color, lw=3.2, alpha=min(1.0, prog * 1.4)))
@@ -517,7 +534,8 @@ def render_clip_05_results_synth(sec_pack: dict, ev: dict) -> None:
             fig.text(0.05, 0.935, "AI model reduces 1D error across every benchmark", fontsize=26, fontweight="bold", color=NAVY, va="top")
             fig.text(0.05, 0.880, "Mean |log| error of surface |TF| vs 2D OpenSees (lower is better)", fontsize=15.5, color=MUTED, va="top")
             ax = fig.add_axes([0.08, BOT_SAFE + 0.09, 0.86, 0.51])
-            xi = np.arange(len(labels)); w = 0.34
+            xi = np.arange(len(labels))
+            w = 0.34
             g1 = ease_out(ramp(t, 0.1, 1.1))
             g2 = ease_out(ramp(t, 0.9, 2.0))
             ap = ease(ramp(t, 1.8, 2.4))
@@ -533,7 +551,8 @@ def render_clip_05_results_synth(sec_pack: dict, ev: dict) -> None:
                     ax.text(rect.get_x() + rect.get_width() / 2, val / 2, f"−{pct:.0f}%", ha="center", va="center", fontsize=15, fontweight="bold", color="white", alpha=ap)
             ax.set_xticks(xi, labels, fontsize=14)
             ax.set_ylabel("Mean |log| error vs OpenSees")
-            ax.set_ylim(0, max(col_vals) * 1.24); ax.grid(axis="y", alpha=0.25)
+            ax.set_ylim(0, max(col_vals) * 1.24)
+            ax.grid(axis="y", alpha=0.25)
             ax.legend(loc="upper right", fontsize=15, ncol=2)
 
         elif t < 7.2:
@@ -549,7 +568,8 @@ def render_clip_05_results_synth(sec_pack: dict, ev: dict) -> None:
             ax1.scatter([x_st], [5], marker="v", s=ms_pulse, color=GOLD, edgecolor="black", zorder=5)
             ax1.text(x_st + 25, 22, f"Station x = {x_st:.0f} m", color=GOLD, fontsize=14, fontweight="bold")
             ax1.set_title(r"Held-out 2D soil profile $V_s(x, z)$", color=NAVY, fontsize=16, pad=10)
-            ax1.set_xlabel("Horizontal distance (m)"); ax1.set_ylabel("Depth (m)")
+            ax1.set_xlabel("Horizontal distance (m)")
+            ax1.set_ylabel("Depth (m)")
 
             ax2 = fig.add_axes([0.53, BOT_SAFE + 0.11, 0.42, 0.48])
             ax2.axvspan(0.4, 2.5, color="#56B4E9", alpha=0.12, zorder=0)
@@ -562,11 +582,15 @@ def render_clip_05_results_synth(sec_pack: dict, ev: dict) -> None:
                 ax2.semilogx(f_plot[:k_c], tf_c[:k_c], color=ONED, lw=2.6, ls="--", label="1D column baseline", zorder=2)
             if k_a >= 2:
                 ax2.semilogx(f_plot[:k_a], tf_a[:k_a], color=AI, lw=3.2, label="AI model", zorder=3)
-            ax2.set_xlim(0.2, 10.0); ax2.set_xticks([0.2, 0.5, 1, 2, 5, 10], ["0.2", "0.5", "1", "2", "5", "10"])
+            ax2.set_xlim(0.2, 10.0)
+            ax2.set_xticks([0.2, 0.5, 1, 2, 5, 10], ["0.2", "0.5", "1", "2", "5", "10"])
             ax2.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
-            ax2.set_ylim(0, ymax); ax2.set_xlabel("Frequency (Hz)"); ax2.set_ylabel(r"Surface amplification $|TF(f)|$")
+            ax2.set_ylim(0, ymax)
+            ax2.set_xlabel("Frequency (Hz)")
+            ax2.set_ylabel(r"Surface amplification $|TF(f)|$")
             ax2.set_title(f"Surface transfer function at x = {x_st:.0f} m", color=NAVY, fontsize=16, pad=10)
-            ax2.grid(alpha=0.25); ax2.legend(loc="upper right", fontsize=13.5)
+            ax2.grid(alpha=0.25)
+            ax2.legend(loc="upper right", fontsize=13.5)
 
         else:
             # --- Part C: Progressive left-to-right reveal of 30-seed uncertainty spread ---
@@ -579,7 +603,8 @@ def render_clip_05_results_synth(sec_pack: dict, ev: dict) -> None:
             vis = np.full_like(spread_img, 255)
             cw = max(1, int(sw * reveal))
             vis[:, :cw] = spread_img[:, :cw]
-            ax.imshow(vis); ax.axis("off")
+            ax.imshow(vis)
+            ax.axis("off")
 
         wr.write_fig(fig)
     wr.close()
@@ -622,7 +647,8 @@ def render_clip_06_treasure_island(ti_pack: dict, ev: dict) -> None:
         ax_top.imshow(vs, aspect="auto", origin="upper", cmap=CMAP_VS, norm=LogNorm(150, 2400), extent=[0, nx, nz, 0])
         ax_top.axvline(x_cur, color=GOLD, lw=3.2)
         ax_top.axvspan(max(0, x_cur - 90), x_cur, color=GOLD, alpha=0.20)
-        ax_top.set_ylabel("Depth (m)", fontsize=14); ax_top.set_xticks([])
+        ax_top.set_ylabel("Depth (m)", fontsize=14)
+        ax_top.set_xticks([])
         ax_top.text(120, 32, r"Soft Bay Mud ($V_s \approx 140$ m/s)", color="white", fontsize=14, fontweight="bold")
         ax_top.text(1360, 48, "Bedrock Incline", color=GOLD, fontsize=14, fontweight="bold")
         ax_top.annotate("", xy=(1800, 68), xytext=(1200, 88), arrowprops=dict(arrowstyle="->,head_width=0.4", color=GOLD, lw=2.8))
@@ -633,9 +659,12 @@ def render_clip_06_treasure_island(ti_pack: dict, ev: dict) -> None:
         ax_bl.plot(x[:k_st], err_v3[:k_st], color=AI, lw=3.0, label=f"AI model ({ti_mid['v3_log_l1']:.3f})")
         ax_bl.fill_between(x[:k_st], err_v3[:k_st], err_col[:k_st], where=(err_v3[:k_st] < err_col[:k_st]), color=AI, alpha=0.18)
         ax_bl.scatter([x_cur], [err_v3[k_st - 1]], color=GOLD, edgecolor=AI, s=70, zorder=6)
-        ax_bl.set_xlim(0, nx); ax_bl.set_ylim(0, 0.165)
-        ax_bl.set_xlabel("Station position x (m)", fontsize=14); ax_bl.set_ylabel("Mean |log| error\n(0.4–2.5 Hz)", fontsize=13)
-        ax_bl.grid(alpha=0.25); ax_bl.legend(loc="upper left", fontsize=12.5)
+        ax_bl.set_xlim(0, nx)
+        ax_bl.set_ylim(0, 0.165)
+        ax_bl.set_xlabel("Station position x (m)", fontsize=14)
+        ax_bl.set_ylabel("Mean |log| error\n(0.4–2.5 Hz)", fontsize=13)
+        ax_bl.grid(alpha=0.25)
+        ax_bl.legend(loc="upper left", fontsize=12.5)
 
         # Bottom-right: Station spectrum draw-on + −50% badge pop
         ax_br = fig.add_axes([0.58, BOT_SAFE + 0.05, 0.34, 0.27])
@@ -646,11 +675,15 @@ def render_clip_06_treasure_island(ti_pack: dict, ev: dict) -> None:
         ab = ease(ramp(t, 3.8, 4.8))
         ax_br.axvspan(2.5, 10.0, color="#56B4E9", alpha=0.18 * ab, zorder=0)
         ax_br.text(5.2, 3.6, "> 2.5 Hz\n−50% error", ha="center", va="center", fontsize=13, fontweight="bold", color=NAVY, alpha=ab)
-        ax_br.set_xlim(0.4, 10.0); ax_br.set_xticks([0.4, 1, 2.5, 5, 10], ["0.4", "1", "2.5", "5", "10"])
+        ax_br.set_xlim(0.4, 10.0)
+        ax_br.set_xticks([0.4, 1, 2.5, 5, 10], ["0.4", "1", "2.5", "5", "10"])
         ax_br.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
-        ax_br.set_ylim(0, 8.6); ax_br.set_xlabel("Frequency (Hz)", fontsize=14); ax_br.set_ylabel(r"$|TF(f)|$", fontsize=14)
+        ax_br.set_ylim(0, 8.6)
+        ax_br.set_xlabel("Frequency (Hz)", fontsize=14)
+        ax_br.set_ylabel(r"$|TF(f)|$", fontsize=14)
         ax_br.set_title("Station x = 420 m", fontsize=14.5, color=NAVY, pad=4)
-        ax_br.grid(alpha=0.25); ax_br.legend(loc="upper right", fontsize=11.5)
+        ax_br.grid(alpha=0.25)
+        ax_br.legend(loc="upper right", fontsize=11.5)
 
         wr.write_fig(fig)
     wr.close()
@@ -687,10 +720,13 @@ def render_clip_07_nice_and_close(nice_pack: dict) -> None:
             ax1 = fig.add_axes([0.07, 0.44, 0.39, 0.37])
             g1 = np.where(np.arange(len(x))[:, None] < k1, nice_pack["g_true"], np.nan)
             ax1.pcolormesh(_edges(x), _edges(freq, log=True), g1.T, cmap="RdBu_r", norm=norm_g, shading="flat")
-            ax1.set_yscale("log"); ax1.set_ylim(0.3, 10.0); ax1.set_xlim(x[0], x[-1])
+            ax1.set_yscale("log")
+            ax1.set_ylim(0.3, 10.0)
+            ax1.set_xlim(x[0], x[-1])
             ax1.set_yticks([0.4, 1, 2.5, 5, 10], ["0.4", "1", "2.5", "5", "10"])
             ax1.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
-            ax1.set_ylabel("Frequency (Hz)"); ax1.set_xticks([])
+            ax1.set_ylabel("Frequency (Hz)")
+            ax1.set_xticks([])
             ax1.set_title("OpenSees Truth: 2D amplification g(x, f)", color=TRUTH, fontsize=15.5, pad=8)
 
             ax2 = fig.add_axes([0.50, 0.44, 0.39, 0.37])
@@ -698,8 +734,11 @@ def render_clip_07_nice_and_close(nice_pack: dict) -> None:
             im2 = ax2.pcolormesh(_edges(x), _edges(freq, log=True), g2.T, cmap="RdBu_r", norm=norm_g, shading="flat")
             if k2 < len(x):
                 ax2.axvline(x[k2 - 1], color=GOLD, lw=2.8)
-            ax2.set_yscale("log"); ax2.set_ylim(0.3, 10.0); ax2.set_xlim(x[0], x[-1])
-            ax2.set_yticks([]); ax2.set_xticks([])
+            ax2.set_yscale("log")
+            ax2.set_ylim(0.3, 10.0)
+            ax2.set_xlim(x[0], x[-1])
+            ax2.set_yticks([])
+            ax2.set_xticks([])
             ax2.set_title("AI model: predicted g(x, f)", color=AI, fontsize=15.5, pad=8)
 
             cax = fig.add_axes([0.905, 0.44, 0.016, 0.37])
@@ -708,7 +747,8 @@ def render_clip_07_nice_and_close(nice_pack: dict) -> None:
 
             ax_bot = fig.add_axes([0.07, BOT_SAFE + 0.04, 0.82, 0.18])
             ax_bot.imshow(vs, aspect="auto", origin="upper", cmap=CMAP_VS, norm=LogNorm(250, 2000), extent=[0, nx, nz, 0])
-            ax_bot.set_xlabel("Horizontal distance x (m)"); ax_bot.set_ylabel("Depth (m)")
+            ax_bot.set_xlabel("Horizontal distance x (m)")
+            ax_bot.set_ylabel("Depth (m)")
             ax_bot.text(500, 34, "West basin (deep)", color="white", ha="center", va="center", fontsize=14, fontweight="bold")
             ax_bot.text(1500, 22, "East basin", color="white", ha="center", va="center", fontsize=14, fontweight="bold")
 
@@ -716,7 +756,9 @@ def render_clip_07_nice_and_close(nice_pack: dict) -> None:
             # --- Part B: Kinetic Closing Sequence (4.2..16.8s) ---
             tl = t - 4.2
             ax_bar = fig.add_axes([0, 0.96, 1, 0.04])
-            ax_bar.set_facecolor(NAVY); ax_bar.set_xticks([]); ax_bar.set_yticks([])
+            ax_bar.set_facecolor(NAVY)
+            ax_bar.set_xticks([])
+            ax_bar.set_yticks([])
             for sp in ax_bar.spines.values():
                 sp.set_visible(False)
 

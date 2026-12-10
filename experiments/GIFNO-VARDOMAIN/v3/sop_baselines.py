@@ -47,7 +47,6 @@ from seiskit.profile_randomization import (  # noqa: E402
 )
 from v3.eval_expanded_suite import konno_ohmachi_matrix  # noqa: E402
 from v3.eval_v3 import BANDS, _pearson  # noqa: E402
-from v3.physics_invariants import resolved_frequency_mask  # noqa: E402
 
 N_SEEDS_DEFAULT = 100
 PRETELL_N_SAMPLES = 200

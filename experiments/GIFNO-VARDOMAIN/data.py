@@ -14,14 +14,13 @@ from pathlib import Path
 
 import numpy as np
 import torch
+from encoding import W_MAX_M, W_MIN_M, encode, query_columns
 from torch.utils.data import Dataset
 
 
 def _loader_threads(_worker_id: int) -> None:
     """One compute thread per loader process, so sixteen workers do not each take every core."""
     torch.set_num_threads(1)
-
-from encoding import W_MAX_M, W_MIN_M, encode, query_columns
 
 IID_MESH_M = 1500
 IID_STRIP0 = 500

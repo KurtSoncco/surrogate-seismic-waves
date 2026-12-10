@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 CASE = Path(__file__).resolve().parent
@@ -25,7 +24,6 @@ def main() -> None:
     ap.add_argument("--max-per-campaign", type=int, default=48)
     args = ap.parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    md = [str(d) for d in args.model_dir for _ in [None]]
     flags = sum((["--model-dir", str(d)] for d in args.model_dir), [])
     subprocess.check_call(
         [str(PY), str(CASE / "score_section.py"), *flags, "--out-dir", str(args.out_dir / "case7")],

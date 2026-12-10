@@ -129,10 +129,8 @@ def case7_slices(model, device, target: str) -> dict:
         vs_full = np.asarray(f["Vs_realization_2D"][:], dtype=np.float64)
         zeta_full = applied_zeta(f)
         surf = f["recorders/accel/surface"]
-        x_nodes = np.asarray(surf.attrs["x_m"], dtype=np.float64)
         time = np.asarray(f["recorders/accel/time"][:], dtype=np.float64)
         grid = dict(f["grid"].attrs)
-        acc_all = None  # loaded per window
         dt = float(time[1] - time[0])
         out["record_s"] = float(time[-1] - time[0])
         ricker = str(params.get("ricker_is", "acceleration"))

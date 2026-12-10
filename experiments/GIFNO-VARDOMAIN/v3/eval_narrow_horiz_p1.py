@@ -33,7 +33,7 @@ for _p in (str(VARDOMAIN_DIR), str(CASE7A_DIR)):
 
 from section_1d import RHO, rayleigh_xi_target, surface_over_outcrop  # noqa: E402
 from v3.eval_v3 import BANDS, load_v3_checkpoint  # noqa: E402
-from v3.physics_invariants import VS_REF_MPS, ZETA_REF, resolved_frequency_mask  # noqa: E402
+from v3.physics_invariants import VS_REF_MPS, ZETA_REF  # noqa: E402
 
 BOX_PART1_ROOT = Path("/mnt/box/GIG Lab - UC Berkeley/Projects/Neural Operator/sdee_paper/part_1")
 SCRATCH_PART1_OUT = VARDOMAIN_DIR / "analysis" / "part1_scratch"

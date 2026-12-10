@@ -66,7 +66,7 @@ from data import Cache, eval_records  # noqa: E402
 from v3.eval_expanded_suite import CENTER_STATION, konno_ohmachi_matrix  # noqa: E402
 from v3.eval_narrow_horiz_p1 import _pretell_active_domain_log_tf  # noqa: E402
 from v3.eval_v3 import BANDS, load_v3_checkpoint  # noqa: E402
-from v3.physics_invariants import VS_REF_MPS, ZETA_REF, resolved_frequency_mask  # noqa: E402
+from v3.physics_invariants import VS_REF_MPS, ZETA_REF  # noqa: E402
 from v3.train_v3 import FastV3Dataset, collate_v3  # noqa: E402
 
 N_DRAW = 2000

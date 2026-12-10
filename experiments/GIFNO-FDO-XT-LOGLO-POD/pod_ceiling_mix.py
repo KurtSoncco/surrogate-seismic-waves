@@ -98,7 +98,6 @@ def main() -> None:
     meta = json.loads((args.train / "dataset.json").read_text())
     target = meta.get("target", "outcrop")
     tf_tr = np.load(args.train / "tf_per_sample.npy", mmap_mode="r")
-    tf1d_tr = np.load(args.train / "tf1d_per_sample.npy", mmap_mode="r")
     valid_tr = np.load(args.train / "collocation_valid.npy", mmap_mode="r")
     tf_ho = np.load(args.holdout / "tf_per_sample.npy", mmap_mode="r")
     tf1d_ho = np.load(args.holdout / "tf1d_per_sample.npy", mmap_mode="r")

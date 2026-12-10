@@ -136,7 +136,9 @@ def main() -> None:
 
             # Animated dual-shock seismogram tracing across screen
             ax_s = fig.add_axes([0.12, 0.24, 0.76, 0.24])
-            ax_s.set_xlim(0, 10); ax_s.set_ylim(-1.35, 1.35); ax_s.axis("off")
+            ax_s.set_xlim(0, 10)
+            ax_s.set_ylim(-1.35, 1.35)
+            ax_s.axis("off")
             k = max(2, int(ease(ramp(t, 0.2, 3.4)) * len(st)))
             ax_s.axhline(0, color="#D4DCE4", lw=1.2)
             ax_s.plot(st[:k], seis[:k], color=NAVY, lw=2.8)

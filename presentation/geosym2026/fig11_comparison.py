@@ -79,7 +79,6 @@ def dipping_site() -> None:
     med = {k: np.median(p_ai[g == k]) for k in np.unique(g)}
     site = sorted(med, key=med.get)[len(med) // 2]
     m = g == site
-    params = pd.read_csv(fs.DATA / "run_params.csv")
     print(f"dipping test site group {site}: {m.sum()} records, median AI Pearson {med[site]:.3f}")
 
     fs.apply()

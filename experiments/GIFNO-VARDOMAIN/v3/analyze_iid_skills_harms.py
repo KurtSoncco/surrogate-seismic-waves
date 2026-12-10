@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import json
 import sys
 import warnings
 from pathlib import Path
@@ -43,7 +42,7 @@ from data import Cache, eval_records  # noqa: E402
 from v3.eval_expanded_suite import CENTER_STATION, konno_ohmachi_matrix  # noqa: E402
 from v3.eval_v3 import BANDS, _pearson, load_v3_checkpoint  # noqa: E402
 from v3.physics_invariants import resolved_frequency_mask  # noqa: E402
-from v3.plot_v3_diagnostics import _edges, predict_external  # noqa: E402
+from v3.plot_v3_diagnostics import _edges  # noqa: E402
 from v3.train_v3 import FastV3Dataset, collate_v3  # noqa: E402
 
 BOX_PART1_ROOT = Path("/mnt/box/GIG Lab - UC Berkeley/Projects/Neural Operator/sdee_paper/part_1")
@@ -603,7 +602,8 @@ def _plot_fig1_tf2d_comparison(
         ax0.set_xlabel("$x$ (m)", fontsize=6.5)
         ax0.set_ylabel("Depth $z$ (m)", fontsize=6.5)
         ax0.tick_params(labelsize=6.5)
-        _add_panel_label(ax0, f"({labels[li]})", x=-0.12, y=1.24); li += 1
+        _add_panel_label(ax0, f"({labels[li]})", x=-0.12, y=1.24)
+        li += 1
 
         # Col 1-2 -> gs cols 2-3: |TF| FE vs Primary IID model with lajolla (LogNorm)
         for ci, (ttl, arr) in enumerate([("2D FE\n$|\\mathrm{TF}_{2\\mathrm{D}}|$", tf2d_fe),
@@ -620,7 +620,8 @@ def _plot_fig1_tf2d_comparison(
             else:
                 ax.set_yticklabels([])
             ax.tick_params(labelsize=6.5)
-            _add_panel_label(ax, f"({labels[li]})", x=-0.10, y=1.24); li += 1
+            _add_panel_label(ax, f"({labels[li]})", x=-0.10, y=1.24)
+            li += 1
 
         # Col 3-4 -> gs cols 4-5: Delta_TF error eps_Delta(x, f) for Reference vs Primary IID model with broc
         for ci, (ttl, arr) in enumerate([(f"{_short_op(ref_model[0])}\n$\\varepsilon_\\Delta$ (log err)", eps_iid),
@@ -634,7 +635,8 @@ def _plot_fig1_tf2d_comparison(
             ax.set_xlabel("$x$ (m)", fontsize=6.5)
             ax.set_yticklabels([])
             ax.tick_params(labelsize=6.5)
-            _add_panel_label(ax, f"({labels[li]})", x=-0.10, y=1.24); li += 1
+            _add_panel_label(ax, f"({labels[li]})", x=-0.10, y=1.24)
+            li += 1
 
         # Col 5 -> gs col 6: Linear |TF| error (TF_hat - TF_2D)
         ax5 = fig.add_subplot(gs[row_i, 6])
@@ -646,7 +648,8 @@ def _plot_fig1_tf2d_comparison(
         ax5.set_xlabel("$x$ (m)", fontsize=6.5)
         ax5.set_yticklabels([])
         ax5.tick_params(labelsize=6.5)
-        _add_panel_label(ax5, f"({labels[li]})", x=-0.10, y=1.24); li += 1
+        _add_panel_label(ax5, f"({labels[li]})", x=-0.10, y=1.24)
+        li += 1
 
     # Shared horizontal colorbars in row 4
     cax0 = fig.add_subplot(gs[4, 0])

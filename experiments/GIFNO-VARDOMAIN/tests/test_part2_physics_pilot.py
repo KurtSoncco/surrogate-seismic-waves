@@ -13,7 +13,6 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import pytest
 
 VARDOMAIN_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = VARDOMAIN_DIR.parents[1]

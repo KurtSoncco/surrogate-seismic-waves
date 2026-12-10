@@ -35,7 +35,6 @@ from plot_results import (  # noqa: E402
     FIG_DIR,
     SITE_LABEL,
     _save,
-    _score_mesh,
     _tf_panel,
     case7,
 )

@@ -15,12 +15,12 @@ for _p in (str(VARDOMAIN_DIR), str(SEISKIT_ROOT)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from seiskit.profile_randomization import (
+from seiskit.profile_randomization import (  # noqa: E402
     ProfileRandomizationConfig,
     generate_tts_randomized_profile_full,
     generate_vs_randomized_profile_full,
 )
-from v3.sop_baselines import _eval_column_outcrop_tf, run_dmult_station, run_pretell_window_station
+from v3.sop_baselines import _eval_column_outcrop_tf, run_dmult_station, run_pretell_window_station  # noqa: E402
 
 
 def test_multilayer_toro_preserves_stratigraphy_and_varies_depth():

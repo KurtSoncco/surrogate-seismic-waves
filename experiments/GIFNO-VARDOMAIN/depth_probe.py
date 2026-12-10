@@ -30,7 +30,7 @@ import torch
 from data import Cache
 from model import ColumnDepthAutoencoder
 from pretrain_ae import DEPTH_REF_M, VS_REF, ZETA_REF, _refuse_shipped, _strip_batch
-from screen_hifreq import BANDS, band_means
+from screen_hifreq import band_means
 
 PCA_RANK = 16
 POD_RANK = 64

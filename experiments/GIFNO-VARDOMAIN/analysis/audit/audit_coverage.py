@@ -305,7 +305,6 @@ def plot(frame: pd.DataFrame, path) -> None:
 
 
 def main() -> None:
-    from pathlib import Path
 
     AUDIT.mkdir(parents=True, exist_ok=True)
     rows = []

@@ -13,7 +13,7 @@ import pandas as pd
 import torch
 
 from common import (
-    AUDIT, BAND_NAMES, CKPT, REPO, bootstrap_independent, provenance, save_fig, use_agg,
+    AUDIT, CKPT, REPO, bootstrap_independent, provenance, save_fig, use_agg,
 )
 from score_harness import aggregate, harm_rate, score_curves
 
@@ -45,7 +45,7 @@ def _from_practice() -> pd.DataFrame:
 
 
 def _forward_missing(have: set[str]) -> pd.DataFrame:
-    from data import IID_MESH_M, KIND_RUN, KIND_SECTION, Cache, make_window
+    from data import Cache
     from diag_forward import load_fp32
 
     device = torch.device("cpu")
@@ -181,7 +181,6 @@ def _spearman_and_bins(errors: pd.DataFrame, coverage: pd.DataFrame) -> tuple[pd
     spearman_rows = []
     bin_rows = []
     worst = []
-    family_col = "family" if "family" in joined.columns else "family_cov"
     for family, part in joined.groupby(joined["family"].fillna(joined.get("family_cov"))):
         for band, band_part in part.groupby("band"):
             if "g_log_l1" not in band_part.columns or band_part["g_log_l1"].notna().sum() < 8:

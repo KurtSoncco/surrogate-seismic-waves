@@ -141,7 +141,6 @@ def _section_cache_row() -> dict:
     splits: dict[str, int] = {}
     widths: dict[str, int] = {}
     damps: dict[str, int] = {}
-    fills_note = ""
     failed = 0
     for path in files:
         try:

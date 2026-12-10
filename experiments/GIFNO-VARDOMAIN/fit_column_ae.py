@@ -35,11 +35,11 @@ def _bands(report: dict) -> dict[str, dict[str, float]]:
         totals = {"ae": 0.0, "linear": 0.0, "n": 0.0}
         if base is not None:
             totals["baseline"] = 0.0
-        for i, a, l, c in zip(idx, ae, lin, count):
+        for i, a, lin_val, c in zip(idx, ae, lin, count):
             if not (lo <= i < hi) or not c:
                 continue
             totals["ae"] += a * c
-            totals["linear"] += l * c
+            totals["linear"] += lin_val * c
             totals["n"] += c
             if base is not None:
                 totals["baseline"] += base[i] * c

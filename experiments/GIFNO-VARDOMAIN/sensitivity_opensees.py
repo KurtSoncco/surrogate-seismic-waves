@@ -36,7 +36,6 @@ import h5py  # noqa: E402
 
 from seiskit.builder import build_model_data  # noqa: E402
 from seiskit.config import AnalysisConfig  # noqa: E402
-from seiskit.plot_results import get_damping_zeta_grid  # noqa: E402
 
 import run_experiment as gen  # noqa: E402
 from relabel_outcrop import DAMPING_FREQ_SECOND, N_LATERAL, relabel_one  # noqa: E402

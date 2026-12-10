@@ -60,7 +60,7 @@ def test_weighted_pod_and_coupled_map_do_not_read_the_target_at_inference():
     gap = shuffled_pair_gap(codes, truth, 2)
     assert gap["passes"]
     mapping = reduced_rank_map(codes, truth, 2)
-    module = CoupledPODMap(mapping["beta"], mapping["x_mean"], mapping["y_mean"])
+    CoupledPODMap(mapping["beta"], mapping["x_mean"], mapping["y_mean"])
     assert list(inspect.signature(CoupledPODMap.forward).parameters) == ["self", "code"]
     assert list(inspect.signature(VarDomainLOGLO.forward).parameters) == ["self", "x", "query", "n_keep"]
 
