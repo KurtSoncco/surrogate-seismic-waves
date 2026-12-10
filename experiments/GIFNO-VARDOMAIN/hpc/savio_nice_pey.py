@@ -43,6 +43,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--grid", type=Path, required=True)
     ap.add_argument("--out-dir", type=Path, required=True)
+    ap.add_argument("--duration-s", type=float, default=100.0, help="Record duration in seconds (default 100 s to suppress low-band truncation leakage)")
     args = ap.parse_args()
     solver = os.environ.get("BASIN_SOLVER", "")
     if solver != "Mumps":
@@ -81,16 +82,16 @@ def main() -> None:
         "rayleigh_f2_hz": 3.0 * f1,
         "motion_freq_hz": 3.0,
         "f0_hz": f0,
-        "duration_s": 15.0,
+        "duration_s": float(args.duration_s),
         "density_kg_m3": 2000.0,
     }
     print(
         f"mesh {vs.shape[0]} x {vs.shape[1]} interior, pads 500 m, "
         f"deepest soil {row['soil_thickness_m']:.0f} m at x {x_m[deepest]:.0f} m, "
-        f"f1 {f1:.3f} Hz, zeta soil {xi_soil:.6f} rock {xi_rock:.6f}",
+        f"f1 {f1:.3f} Hz, zeta soil {xi_soil:.6f} rock {xi_rock:.6f}, duration {args.duration_s:.1f} s",
         flush=True,
     )
-    dest = simulate_fields(vs, zeta, rock.astype(np.float64), row, args.out_dir, duration_s=15.0, pad_m=500.0)
+    dest = simulate_fields(vs, zeta, rock.astype(np.float64), row, args.out_dir, duration_s=float(args.duration_s), pad_m=500.0)
     print(f"wrote {dest}", flush=True)
 
 

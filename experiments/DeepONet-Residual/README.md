@@ -1,5 +1,13 @@
 # DeepONet-Residual
 
+> **Status (Frozen Legacy Baseline):** `checkpoints/M7680_gino_rebal_ft.pt` is
+> frozen as the 500 m fixed-strip Paper 1 baseline. Following the *Nature
+> AI4Science* critique (fixed 21-column 500 m strip discarding 93% of the 2D
+> field, `AdaptiveAvgPool1d(1)` depth collapse, symmetric `_ChainGNO` dip-polarity
+> blindness, `legacy20` `rf_seed` non-physicality, and epoch-2 overfitting), all
+> next-generation 2D physics-operator development is consolidated in
+> [`experiments/GIFNO-VARDOMAIN/v3/`](../GIFNO-VARDOMAIN/v3/) (`SeisOperatorV3`).
+
 Signed residual DeepONet: **single shared branch** encodes material fields
 `(Vs, ζ, Z=ρ·Vs)` plus stochastic context `(ξ_re/im, r_H, aHV, CoV, ξ_damp)`,
 trunk queries mesh-agnostic `(x/λ, f*, sin, cos)` and (shipped) `log TF_1D`,

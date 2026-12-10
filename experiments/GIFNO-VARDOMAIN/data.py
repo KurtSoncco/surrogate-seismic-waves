@@ -35,7 +35,7 @@ IID_EVAL_WIDTHS = (500, 1000, 1500)
 KIND_RUN, KIND_SECTION, KIND_COV0 = 0, 1, 2
 # Unified training is stage 3. Stages 0, 1 and 2 keep their existing pools.
 STAGE_UNIFIED = 3
-BLOCKED_TRAIN_SPLITS = frozenset({"test", "blind", "external", "external_blind"})
+BLOCKED_TRAIN_SPLITS = frozenset({"test", "blind", "external", "external_blind", "ood_basin"})
 FAMILY = {"iid": 0, "ood_dipping": 1, "ood_three_layer": 2, "manifold": 3}
 FAMILY_NAME = {v: k for k, v in FAMILY.items()}
 # Mean lateral std of log Vs. A repeated column sits at 0; 0.01 keeps the
@@ -102,6 +102,8 @@ class Campaign:
     f1: np.ndarray
     f2: np.ndarray
     group: np.ndarray
+    tf_complex: np.ndarray | None = None
+    tf1d_complex: np.ndarray | None = None
 
     @property
     def n(self) -> int:
@@ -124,6 +126,8 @@ class Section:
     group: int = 0
     stratum_code: int = 0
     damping: str = ""
+    tf_complex: np.ndarray | None = None
+    tf1d_complex: np.ndarray | None = None
 
     @property
     def lx(self) -> int:
@@ -138,17 +142,23 @@ def _load_campaign(name: str, root: Path) -> Campaign:
     f1 = np.load(root / "rayleigh_f1.npy") if (root / "rayleigh_f1.npy").is_file() else np.ones(n, np.float32)
     f2 = np.load(root / "rayleigh_f2.npy") if (root / "rayleigh_f2.npy").is_file() else np.full(n, 3.0, np.float32)
     group = np.load(root / "group.npy") if (root / "group.npy").is_file() else np.arange(n)
+    tf_c_path = root / "tf_complex.npy"
+    tf1d_c_path = root / "tf1d_complex.npy"
+    tf_complex = np.load(tf_c_path, mmap_mode="r") if tf_c_path.is_file() else None
+    tf1d_complex = np.load(tf1d_c_path, mmap_mode="r") if tf1d_c_path.is_file() else None
     return Campaign(
         name, np.load(root / "vs.npy", mmap_mode="r"), np.load(root / "zeta.npy", mmap_mode="r"),
         np.load(root / "n_active.npy"), log_tf, log_tf1d, np.load(root / "valid.npy"),
         np.load(root / "split.npy"), np.load(root / "rec_x.npy"), f1, f2, group,
+        tf_complex=tf_complex, tf1d_complex=tf1d_complex,
     )
 
 
 class Cache:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, include_troughs: bool = False):
         root = Path(root)
         self.root = root
+        self.include_troughs = bool(include_troughs)
         self.freq = np.load(root / "freq.npy")
         self.campaigns: list[Campaign] = []
         for name in ("iid", "ood_dipping", "ood_three_layer"):
@@ -162,7 +172,7 @@ class Cache:
         self.dropped_troughs: list[str] = []
         strata: dict[str, int] = {}
         groups: dict[str, int] = {}
-        troughs = trough_sample_ids()
+        troughs = set() if self.include_troughs else trough_sample_ids()
         sec_dir = root / "sections"
         if sec_dir.is_dir():
             for p in sorted(sec_dir.glob("*.npz")):
@@ -177,12 +187,15 @@ class Cache:
                 groups.setdefault(group_id, len(groups))
                 log_tf = d["log_tf"]
                 prior = d["log_tf1d"] if "log_tf1d" in d.files else np.zeros_like(log_tf)
+                tf_c = d["tf_complex"] if "tf_complex" in d.files else None
+                tf1d_c = d["tf1d_complex"] if "tf1d_complex" in d.files else None
                 self.sections.append(Section(
                     p.stem, d["vs"], d["zeta"], d["x_m"], log_tf, prior, str(d["split"]),
                     float(d["f1_hz"]) if "f1_hz" in d.files else 1.0,
                     float(d["f2_hz"]) if "f2_hz" in d.files else 3.0,
                     stratum, group_id, groups[group_id], strata[stratum],
                     str(d["damping"]) if "damping" in d.files else "",
+                    tf_complex=tf_c, tf1d_complex=tf1d_c,
                 ))
         self.stratum_name = {v: k for k, v in strata.items()}
 
@@ -286,9 +299,12 @@ def apply_mirror(
 def make_window(
     cache: Cache, encoding: str, kind: int, index: int, width: int, start: int,
     stride_m: int, mirror: bool, offset_m: float = 0.0,
+    *, return_complex: bool = False,
 ):
     offset_m = float(offset_m)
     flags = 0
+    tf_c_raw: np.ndarray | None = None
+    prior_c_raw: np.ndarray | None = None
     if kind == KIND_RUN:
         camp, j = cache.campaign(index)
         n_active = int(camp.n_active[j])
@@ -299,6 +315,9 @@ def make_window(
         x_local = (IID_STRIP0 + camp.rec_x - start - offset_m).astype(np.float64)
         log_tf = np.asarray(camp.log_tf[j], dtype=np.float32)
         log_prior = np.asarray(camp.log_tf1d[j], dtype=np.float32)
+        if return_complex and camp.tf_complex is not None and camp.tf1d_complex is not None:
+            tf_c_raw = np.asarray(camp.tf_complex[j], dtype=np.float32)
+            prior_c_raw = np.asarray(camp.tf1d_complex[j], dtype=np.float32)
         family = FAMILY[camp.name]
         group = int(camp.group[j])
         stratum = 0
@@ -317,6 +336,9 @@ def make_window(
         f1_hz, f2_hz = sec.f1_hz, sec.f2_hz
         log_tf = sec.log_tf
         log_prior = sec.log_tf1d
+        if return_complex and sec.tf_complex is not None and sec.tf1d_complex is not None:
+            tf_c_raw = np.asarray(sec.tf_complex, dtype=np.float32)
+            prior_c_raw = np.asarray(sec.tf1d_complex, dtype=np.float32)
         family = FAMILY["manifold"]
         group = int(sec.group)
         stratum = int(sec.stratum_code)
@@ -347,7 +369,7 @@ def make_window(
         shift_back = 0.0 if mirror else offset_m
         x_abs[:k] = (x_local + start + shift_back).astype(np.float32)
     info = np.array([kind, index, width, start, family, group, flags, stratum], dtype=np.int64)
-    return (
+    out = (
         torch.from_numpy(np.ascontiguousarray(x)),
         torch.from_numpy(query),
         torch.from_numpy(tf),
@@ -356,12 +378,23 @@ def make_window(
         torch.from_numpy(info),
         torch.from_numpy(x_abs),
     )
+    if not return_complex:
+        return out
+    prior_c = np.zeros((K_MAX, log_tf.shape[-1], 2), dtype=np.float32)
+    target_c = np.zeros((K_MAX, log_tf.shape[-1], 2), dtype=np.float32)
+    if k and prior_c_raw is not None and tf_c_raw is not None:
+        prior_c[:k] = prior_c_raw[idx]
+        target_c[:k] = tf_c_raw[idx]
+    return (*out, torch.from_numpy(prior_c), torch.from_numpy(target_c))
 
 
 class WindowSet(Dataset):
     """One record per row. Width and start are drawn in ``__getitem__`` unless ``fixed``."""
 
-    def __init__(self, cache: Cache, encoding: str, records: list[dict], stage: int, seed: int, mirror: bool, jitter: bool = False):
+    def __init__(
+        self, cache: Cache, encoding: str, records: list[dict], stage: int, seed: int,
+        mirror: bool, jitter: bool = False, *, return_complex: bool = False,
+    ):
         self.cache = cache
         self.encoding = encoding
         self.records = records
@@ -369,6 +402,7 @@ class WindowSet(Dataset):
         self.seed = int(seed)
         self.mirror = bool(mirror)
         self.jitter = bool(jitter)
+        self.return_complex = bool(return_complex)
         self.epoch = 0
 
     def set_epoch(self, epoch: int) -> None:
@@ -408,6 +442,7 @@ class WindowSet(Dataset):
             offset = float(rng.uniform(0.0, spacing))
         return make_window(
             self.cache, self.encoding, kind, int(rec["index"]), width, start, int(rec.get("stride", 0)), mirror, offset,
+            return_complex=self.return_complex,
         )
 
 
@@ -537,16 +572,20 @@ def training_records(
     iid_group_frac: float = 1.0, iid_seeds_per_group: int | None = None, seed: int = 0,
     manifold_group_frac: float = 1.0, manifold_exclude: set[str] | None = None,
     include_pair_val: bool = False,
+    cov0: bool = True,
+    cap_iid_per_group: int | None = None,
+    section_stride_m: int = TRAIN_STRIDE_M,
 ) -> list[dict]:
     """Rows the sampler draws from. Pairs share ``draw`` so they see one window.
 
     Stage 2 replays IID only and adds the manifold. Unified training uses IID,
-    the manifold, and a repeated-column slice whose residual is exactly zero.
-    Dipping and three-layer are held out and scored only. Cosine-bowl troughs
-    are already absent from the cache.
+    the manifold, and (when ``cov0=True``) a repeated-column slice whose residual
+    is exactly zero. Dipping and three-layer are held out and scored only.
     """
     if split in BLOCKED_TRAIN_SPLITS:
         raise ValueError(f"refusing to train on split {split!r}")
+    if cap_iid_per_group is not None and int(cap_iid_per_group) > 0:
+        iid_seeds_per_group = int(cap_iid_per_group) if iid_seeds_per_group is None else min(int(iid_seeds_per_group), int(cap_iid_per_group))
     records: list[dict] = []
     if stage == STAGE_UNIFIED:
         families = ("iid",)
@@ -601,12 +640,15 @@ def training_records(
         keep_groups = choose_groups([int(sec.group) for _, sec in section_rows], manifold_group_frac, seed, widths=widths)
         kept_rows = [(j, sec) for j, sec in section_rows if int(sec.group) in keep_groups]
         for j, sec in kept_rows:
+            is_canon = sec.name.startswith("canon__")
             records.append({
                 "kind": "section", "index": int(j), "draw": len(records), "fixed": True,
-                "width": sec.lx, "start": 0, "stride": TRAIN_STRIDE_M, "allow_mirror": True,
-                "family": "manifold", "group": sec.group, "stratum": sec.stratum, "pair": False,
+                "width": sec.lx, "start": 0, "stride": int(section_stride_m), "allow_mirror": True,
+                "family": "canon" if is_canon else "manifold",
+                "section_prefix": sec.name.split("__")[0],
+                "group": sec.group, "stratum": sec.stratum, "pair": False,
                 "lx": sec.lx,
-                "near_1d": lateral_log_std(sec.vs) < NEAR_1D_LOG_STD,
+                "near_1d": False if is_canon else (lateral_log_std(sec.vs) < NEAR_1D_LOG_STD),
                 "f1_hz": float(sec.f1_hz),
                 "f2_hz": float(sec.f2_hz),
             })
@@ -620,7 +662,7 @@ def training_records(
             a, b = members[0], members[1]
             records[b]["draw"] = records[a]["draw"]
             records[a]["pair"] = records[b]["pair"] = True
-    if stage == STAGE_UNIFIED:
+    if stage == STAGE_UNIFIED and cov0:
         extra = _cov0_records(cache, split)
         for rec in extra:
             rec["draw"] = len(records)
@@ -671,9 +713,12 @@ def eval_records(
 
 def _append_section(out, sec, j, positions, section_stride, widths) -> None:
     native = min(sec.lx, W_MAX_M)
+    prefix = sec.name.split("__")[0]
+    fam = "canon" if prefix == "canon" else "manifold"
     out.append({
         "kind": "section", "index": int(j), "draw": 0, "fixed": True, "allow_mirror": False,
-        "width": native, "start": 0, "stride": section_stride, "family": "manifold",
+        "width": native, "start": 0, "stride": section_stride, "family": fam,
+        "section_prefix": prefix,
         "stratum": sec.stratum, "group": sec.group,
     })
     if positions > 1 and sec.lx >= 1000:
@@ -684,7 +729,8 @@ def _append_section(out, sec, j, positions, section_stride, widths) -> None:
             for s in np.unique(starts):
                 out.append({
                     "kind": "section", "index": int(j), "draw": 0, "fixed": True, "allow_mirror": False,
-                    "width": int(w), "start": int(s), "stride": section_stride, "family": "manifold",
+                    "width": int(w), "start": int(s), "stride": section_stride, "family": fam,
+                    "section_prefix": prefix,
                     "stratum": sec.stratum,
                 })
 

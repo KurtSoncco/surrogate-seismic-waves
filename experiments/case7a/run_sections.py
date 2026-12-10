@@ -131,7 +131,7 @@ def _analysis_config(row: dict, *, ly_m: float, lx_m: float, hx_m: float, durati
         dynamic_algorithm="Linear",
         dynamic_tolerance=1.0e-3,
         max_dynamic_iter=25,
-        max_time_per_batch=40.0 * 3600.0,
+        max_time_per_batch=70.0 * 3600.0,
     )
     allowed = inspect.signature(AnalysisConfig.__init__).parameters
     dropped = sorted(set(kwargs) - set(allowed))
@@ -238,10 +238,12 @@ def simulate(row: dict, out_dir: Path, *, hx_m: float = DZ_M, lx_m: float | None
              duration_s: float = DURATION_S, dt_s: float = DT_S, keep: bool = False,
              pad_m: float | None = None, mesh_mapping: str = "harmonic") -> Path:
     """Solve one generated row. Keyword arguments are the defaults; the row overrides them."""
-    vs, zeta, rock = section_field(row)
+    eff_hx = _row_value(row, "hx_m", float(hx_m))
+    base_dz = eff_hx if eff_hx < DZ_M else DZ_M
+    vs, zeta, rock = section_field(row, dz_m=base_dz)
     return _simulate_arrays(
         row, vs, zeta, rock, out_dir, hx_m=hx_m, lx_m=lx_m, duration_s=duration_s,
-        dt_s=dt_s, keep=keep, pad_m=pad_m, mesh_mapping=mesh_mapping,
+        dt_s=dt_s, keep=keep, pad_m=pad_m, mesh_mapping=mesh_mapping, base_dz_m=base_dz,
     )
 
 
@@ -254,7 +256,8 @@ def simulate_fields(vs, zeta, rock, row: dict, out_dir: Path, **kwargs) -> Path:
 
 def _simulate_arrays(row: dict, vs, zeta, rock, out_dir: Path, *, hx_m: float = DZ_M, lx_m: float | None = None,
                      duration_s: float = DURATION_S, dt_s: float = DT_S, keep: bool = False,
-                     pad_m: float | None = None, mesh_mapping: str = "harmonic") -> Path:
+                     pad_m: float | None = None, mesh_mapping: str = "harmonic",
+                     base_dz_m: float = DZ_M) -> Path:
     """Pad, damp, and solve. Damping is resolved before coarsening."""
     _preload_opensees_libs()
     from seiskit.analysis import run_opensees_analysis
@@ -264,15 +267,16 @@ def _simulate_arrays(row: dict, vs, zeta, rock, out_dir: Path, *, hx_m: float = 
     dt_s = _row_value(row, "dt_s", float(dt_s))
     duration_s = _row_value(row, "duration_s", float(duration_s))
     mesh_mapping = _row_value(row, "mesh_mapping", str(mesh_mapping))
-    k = int(round(hx_m / DZ_M))
-    if k < 1 or abs(k * DZ_M - hx_m) > 1e-9:
-        raise ValueError(f"hx_m={hx_m} is not a whole number of {DZ_M} m cells")
+    base_dz = float(base_dz_m)
+    k = int(round(hx_m / base_dz))
+    if k < 1 or abs(k * base_dz - hx_m) > 1e-9:
+        raise ValueError(f"hx_m={hx_m} is not a whole number of {base_dz} m cells")
 
     lx_interior = float(row["lx_m"]) if lx_m is None else lx_m
     pad_m = PAD_M if pad_m is None else float(pad_m)
     ly_m = float(row.get("depth_m", DEPTH_M))
-    nx = int(round(lx_interior / DZ_M))
-    vs, zeta, rock = (pad_free_field(a[:, :nx], pad_m, DZ_M) for a in (vs, zeta, rock))
+    nx = int(round(lx_interior / base_dz))
+    vs, zeta, rock = (pad_free_field(a[:, :nx], pad_m, base_dz) for a in (vs, zeta, rock))
     rock = rock > 0.5
     row, zeta = _resolve_damping(row, vs, zeta, rock)
     vs, zeta, rock = coarsen_fields(vs, zeta, rock, k, mesh_mapping)
@@ -307,6 +311,7 @@ def main() -> None:
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--index", type=int, help="row of the manifest (default: all missing rows, in order)")
     ap.add_argument("--duration", type=float, default=DURATION_S)
+    ap.add_argument("--pad-m", type=float, default=None, help="free-field pad width per side in metres (default: SECTION_PAD_M or 500)")
     ap.add_argument("--smoke", action="store_true", help="row 0 on a 5 m, 400 m mesh for 2 s")
     ap.add_argument("--timing", type=float, default=0.0, help="run row --index for this many seconds of motion (timing only)")
     args = ap.parse_args()
@@ -328,7 +333,7 @@ def main() -> None:
             print(f"skip {dest}", flush=True)
             continue
         try:
-            print(f"wrote {simulate(row, args.out_dir, duration_s=args.duration)}", flush=True)
+            print(f"wrote {simulate(row, args.out_dir, duration_s=args.duration, pad_m=args.pad_m)}", flush=True)
         except Exception as exc:  # keep the queue going; failures are listed for resubmission
             print(f"FAILED {row['sample_id']}: {exc}", flush=True)
             with (args.out_dir / "failures.log").open("a") as fh:

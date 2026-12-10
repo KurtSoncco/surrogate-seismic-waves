@@ -87,3 +87,14 @@ Thumbs.db
 
 # GIFNO local test / fallback data (no Box mount required)
 experiments/GIFNO/dummy_data/
+
+# SDEE paper figures are centralized in Box (never save locally in git)
+experiments/GIFNO-VARDOMAIN/**/*.pdf
+experiments/GIFNO-VARDOMAIN/**/*.png
+!experiments/GIFNO-VARDOMAIN/external/grids/*.png
+
+# Local solver work dirs, internal archives, licenses, and stray logs
+experiments/GIFNO-VARDOMAIN/external/grids/*/work/
+experiments/GIFNO-VARDOMAIN/analysis/internal_part1_5models_archive/
+.licenses/
+train_dual_head.log

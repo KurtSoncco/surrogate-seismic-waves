@@ -163,3 +163,20 @@ Generation: Latin-hypercube soil Vs ∈ [100, 760] m/s, bedrock Vs ∈ [760, 150
 | 1D FNO (`wave_surrogate`) | Vs length 29 | TF length 1000 |
 
 POD readout (LOGLO): `pod_mean.npy` `(21, 1000)`, `pod_modes.npy` `(21, 64, 1000)` in the screen pack (`(21, 32, 1000)` also on Box).
+
+---
+
+## Rayleigh $f_2$ Anchor Registry (DO NOT MIX `f2 = 10 Hz` AND `f2 = 3*f1` DATA)
+
+**Audit (7 Dec 2026)**: Datasets in `data/vardomain/cache_t2/` fall into two **mutually incompatible** Rayleigh second-anchor ($f_2$) damping conventions. For Rayleigh-free models (`no_rayleigh_anchors = True`), mixing `f2 = 3*f1` data with `f2 = 10.0 Hz` data confounds high-frequency (`2.5–10 Hz`) 2D-vs-1D differential attenuation because `f2 = 3*f1` applies ~2–3× higher stiffness-proportional damping at `10 Hz`.
+
+| Dataset / Directory | Count | $f_1$ Range (Hz) | $f_2$ Rule / Range (Hz) | `dt` (s) | Status for `f2 = 10 Hz` Part 1 |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `cache_t2/iid` (`run_0..7679.h5`) | `7,680` | `0.308–3.000` | **`10.0` (exact)** | `0.02` | **USABLE (`f2 = 10 Hz`)** |
+| `narrow_horiz_p1` (Savio `42726986`, `50/100/250 m`) | `19` | `1.000–1.989` | **`10.0` (exact)** | `0.02` | **USABLE (`f2 = 10 Hz`)** |
+| `cache_t2/ood_dipping` | `960` | `0.619–2.124` | **`10.0` (exact)** | `0.01` | **USABLE (`f2 = 10 Hz`; note `dt = 0.01 s`)** |
+| `cache_t2/ood_three_layer` | `960` | `1.874–3.000` | **`10.0` (exact)** | `0.01` | **USABLE (`f2 = 10 Hz`; note `dt = 0.01 s`)** |
+| `cache_t2/sections/manifold__*.npz` (`manifold150`) | `301` | `0.209–1.528` | **`3 * f1` (`0.627–4.584`)** | `0.01` | **DO NOT USE (`f2 != 10 Hz`)** |
+| `cache_t2/sections/canon__*.npz` (`canonical_basins_t2`) | `43` (`89` on Savio) | `0.354–2.211` | **`3 * f1` (`1.061–6.633`)** | `0.01` | **DO NOT USE (`f2 != 10 Hz`)** |
+| External basins (`ti`, `nice`, `nice_pey`, `case7_sections/round0`) | `67` | `0.601–1.799` | **`3 * f1` (`1.802–5.396`)** | `0.01` | **DO NOT USE (`f2 != 10 Hz`)** |
+

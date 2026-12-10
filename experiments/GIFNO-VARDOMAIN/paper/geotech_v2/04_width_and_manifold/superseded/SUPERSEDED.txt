@@ -1,1 +1,0 @@
-The generated README is the source; these files are the old definitions.

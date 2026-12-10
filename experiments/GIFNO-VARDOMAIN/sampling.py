@@ -33,6 +33,7 @@ class QuotaBatchSampler(Sampler[list[int]]):
         seed: int,
         use_pairs: bool,
         near_1d_share: float = 0.0,
+        canon_share: float = 0.0,
     ):
         self.records = records
         self.batch = int(batch)
@@ -41,6 +42,7 @@ class QuotaBatchSampler(Sampler[list[int]]):
         self.seed = int(seed)
         self.use_pairs = bool(use_pairs)
         self.near_1d_share = float(near_1d_share)
+        self.canon_share = float(canon_share)
         self.epoch = 0
         self.pools: dict[str, list[int]] = defaultdict(list)
         self.pairs: dict[str, list[tuple[int, int]]] = defaultdict(list)
@@ -138,7 +140,7 @@ class QuotaBatchSampler(Sampler[list[int]]):
                 used.add(pick)
         if len(batch) < self.batch:
             if self.stage == STAGE_UNIFIED:
-                allowed = {"iid", "manifold", "cov0"}
+                allowed = {"iid", "manifold", "canon", "cov0"}
                 rest = [i for i in range(len(self.records)) if i not in used and self.records[i].get("family") in allowed]
             else:
                 rest = [i for i in range(len(self.records)) if i not in used]
@@ -148,15 +150,20 @@ class QuotaBatchSampler(Sampler[list[int]]):
         return batch[: self.batch]
 
     def _unified(self, rng: np.random.Generator, batch: list[int], used: set[int]) -> None:
-        """Floor quotas: IID, dipping, three-layer, repeated-column, then manifold widths."""
+        """Floor quotas: IID, canonical basins (if present), repeated-column, then manifold widths."""
         # Dipping and three-layer are held out. Their former share falls through to the manifold.
-        shares = (("iid", 0.25), ("cov0", 0.10))
+        shares: list[tuple[str, float]] = [("iid", 0.25), ("cov0", 0.10)]
+        if self.canon_share > 0.0 and self.pools.get("canon"):
+            shares.append(("canon", self.canon_share))
         for key, share in shares:
-            if not self.pools.get(key):
+            if not self.pools.get(key) or len(batch) >= self.batch:
                 continue
-            n = int(round(share * self.batch))
-            if self.batch >= 8:
+            raw = share * self.batch
+            # Stochastic floor/ceil rounding prevents banker's-rounding starvation (round(0.25*2) == 0).
+            n = int(np.floor(raw)) + int(rng.random() < (raw - np.floor(raw)))
+            if self.batch >= 8 and raw > 0.0:
                 n = max(n, 1)
+            n = min(n, self.batch - len(batch))
             got = self._take(rng, key, n, used)
             batch.extend(got)
             used.update(got)
@@ -177,6 +184,8 @@ class QuotaBatchSampler(Sampler[list[int]]):
 
 
 def _pool(rec: dict, stage: int) -> str:
+    if rec.get("family") == "canon":
+        return "canon"
     if rec["kind"] == "section":
         return f"man_{int(rec.get('lx', rec.get('width', 0)))}"
     return str(rec.get("family", "iid"))

@@ -36,7 +36,7 @@ DEPTH_M = 150.0
 DZ_M = 1.0
 TRAIN_LX_M = 2000.0
 VALIDATION_LX_M = 4000.0
-FEATURES = ("flat", "ramp", "step", "trough")
+FEATURES = ("flat", "ramp", "step", "trough", "trapezoid")
 MOTION_FREQ_HZ = 3.0
 RAYLEIGH_F2_OVER_F1 = 3.0
 STEP_WIDTH_M = 10.0
@@ -53,7 +53,7 @@ RANGES = {
     "rock_top_m": (40.0, 120.0),
     "zeta_soil": (0.005, 0.05),
     "zeta_rock_frac": (0.05, 1.0),
-    "feature": (0, len(FEATURES) - 1),
+    "feature": (0, 3),  # keep legacy Sobol sampling over (flat, ramp, step, trough) unchanged
     "feature_x_frac": (0.4, 0.6),
     "feature_width_m": (100.0, 600.0),
     "feature_dh_m": (-50.0, 50.0),
@@ -226,6 +226,9 @@ def _smooth1d(h: np.ndarray, sigma_m: float, dx_m: float = DZ_M) -> np.ndarray:
 def _feature_offset(
     x: np.ndarray, lx: float, kind: str, xf: float, width: float, dh: float, trough: float,
     step_width: float = STEP_WIDTH_M,
+    *,
+    left_slope_deg: float = 0.0,
+    right_slope_deg: float = 0.0,
 ) -> np.ndarray:
     """Change of contact depth (m, positive = deeper) produced by one feature."""
     xc = xf * lx
@@ -238,6 +241,19 @@ def _feature_offset(
     if kind == "trough":
         s = np.clip(np.abs(x - xc) / (width / 2), 0.0, 1.0)
         return trough * 0.5 * (1.0 + np.cos(np.pi * s))
+    if kind == "trapezoid":
+        # Asymmetric or symmetric alluvial valley with flat bottom and linear walls.
+        # Top half-width is width / 2; wall run = trough / tan(slope_deg).
+        half_w = max(0.5 * float(width), 1.0)
+        sl = float(left_slope_deg) if left_slope_deg > 0 else 25.0
+        sr = float(right_slope_deg) if right_slope_deg > 0 else sl
+        run_l = min(half_w * 0.9, abs(float(trough)) / max(np.tan(np.deg2rad(sl)), 1e-3))
+        run_r = min(half_w * 0.9, abs(float(trough)) / max(np.tan(np.deg2rad(sr)), 1e-3))
+        x_left = xc - half_w
+        x_right = xc + half_w
+        ramp_up = np.clip((x - x_left) / max(run_l, 1.0), 0.0, 1.0)
+        ramp_dn = np.clip((x_right - x) / max(run_r, 1.0), 0.0, 1.0)
+        return float(trough) * np.minimum(ramp_up, ramp_dn)
     raise ValueError(kind)
 
 
@@ -245,8 +261,16 @@ def contact_depth(row: dict, x: np.ndarray) -> np.ndarray:
     lx = float(row["lx_m"])
     depth = float(row.get("depth_m", DEPTH_M))
     step_w = float(row.get("step_width_m", STEP_WIDTH_M))
+    min_soil = float(row.get("min_soil_m", 15.0) if row.get("min_soil_m") not in (None, "") else 15.0)
     feats = [
-        {k: row[k] for k in ("feature", "feature_x_frac", "feature_width_m", "feature_dh_m", "trough_depth_m")}
+        {
+            k: row[k]
+            for k in ("feature", "feature_x_frac", "feature_width_m", "feature_dh_m", "trough_depth_m")
+        }
+        | {
+            "left_slope_deg": row.get("left_slope_deg", 0.0),
+            "right_slope_deg": row.get("right_slope_deg", 0.0),
+        }
     ] + json.loads(row.get("extra_features") or "[]")
     h = np.full_like(x, float(row["soil_thickness_m"]))
     for f in feats:
@@ -254,17 +278,19 @@ def contact_depth(row: dict, x: np.ndarray) -> np.ndarray:
             x, lx, FEATURES[int(f["feature"])], float(f["feature_x_frac"]), float(f["feature_width_m"]),
             float(f["feature_dh_m"]), float(f["trough_depth_m"]),
             step_width=float(f.get("step_width_m", step_w)),
+            left_slope_deg=float(f.get("left_slope_deg", 0.0) or 0.0),
+            right_slope_deg=float(f.get("right_slope_deg", 0.0) or 0.0),
         )
     blend = float(row.get("contact_blend_m", 0.0) or 0.0)
     if blend > 0:
         h = _smooth1d(h, blend, DZ_M)
-    return np.clip(h, 15.0, depth - 5.0)
+    return np.clip(h, min_soil, depth - 5.0)
 
 
-def section_field(row: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def section_field(row: dict, *, dz_m: float = DZ_M) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """(vs, zeta, rock_mask), surface at row 0, element centers.
 
-    Shape is ``(depth_m / DZ_M, lx_m / DZ_M)``. Depth defaults to ``DEPTH_M``
+    Shape is ``(depth_m / dz_m, lx_m / dz_m)``. Depth defaults to ``DEPTH_M``
     (150 m); CSV ``depth_m`` overrides it, as the 250 m manifests do.
 
     ``soil_fill`` is ``gradient`` (default power-law Vs) or ``layered`` /
@@ -279,25 +305,26 @@ def section_field(row: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     master_lx = row.get("master_lx_m")
     if master_lx in (None, ""):
-        return _build_section_field(row)
+        return _build_section_field(row, dz_m=dz_m)
     x0 = row.get("crop_x0_m")
     x0_m = None if x0 in (None, "") else float(x0)
-    i0, i1 = nested_crop_bounds(float(master_lx), float(row["lx_m"]), x0_m)
+    i0, i1 = nested_crop_bounds(float(master_lx), float(row["lx_m"]), x0_m, dx_m=dz_m)
     master = dict(row)
     master["lx_m"] = float(master_lx)
     master.pop("master_lx_m", None)
     master.pop("crop_x0_m", None)
-    vs, zeta, rock = _build_section_field(master)
+    vs, zeta, rock = _build_section_field(master, dz_m=dz_m)
     return vs[:, i0:i1].copy(), zeta[:, i0:i1].copy(), rock[:, i0:i1].copy()
 
 
-def _build_section_field(row: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _build_section_field(row: dict, *, dz_m: float = DZ_M) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Build the row's own grid. Callers that need a nested crop use ``section_field``."""
     lx = float(row["lx_m"])
     depth = float(row.get("depth_m", DEPTH_M))
-    nz, nx = int(depth / DZ_M), int(round(lx / DZ_M))
-    z = (np.arange(nz) + 0.5) * DZ_M
-    x = (np.arange(nx) + 0.5) * DZ_M
+    dz = float(dz_m)
+    nz, nx = int(round(depth / dz)), int(round(lx / dz))
+    z = (np.arange(nz) + 0.5) * dz
+    x = (np.arange(nx) + 0.5) * dz
     h = contact_depth(row, x)
     soil = z[:, None] < h[None, :]
     vs_s, vs_c = float(row["vs_surface_mps"]), float(row["vs_contact_mps"])
@@ -310,8 +337,18 @@ def _build_section_field(row: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]
         bounds, vs_col = column_for_row(row)
         vs_soil = paint_soil(z, h, bounds, vs_col)
     elif fill == "gradient":
-        frac = np.clip(z[:, None] / h[None, :], 0.0, 1.0) ** float(row["gradient_power"])
+        safe_h = np.maximum(h[None, :], 1e-6)
+        frac = np.clip(z[:, None] / safe_h, 0.0, 1.0) ** float(row["gradient_power"])
         vs_soil = vs_s + (vs_c - vs_s) * frac
+    elif fill == "homogeneous":
+        # Sharp 1-layer alluvial fill: constant Vs = vs_surface_mps down to contact H(x).
+        vs_soil = np.full((nz, nx), vs_s, dtype=np.float64)
+    elif fill == "two_layer":
+        # Sharp 2-layer alluvial fill: upper layer vs_s down to split_frac * H(x),
+        # lower layer vs_c below. Supports velocity inversions when vs_c < vs_s.
+        split_frac = float(row.get("layer_split_frac", 0.45) or 0.45)
+        upper = z[:, None] < (split_frac * h[None, :])
+        vs_soil = np.where(upper, vs_s, vs_c).astype(np.float64)
     else:
         raise ValueError(f"unknown soil_fill {fill!r}")
 
@@ -331,14 +368,14 @@ def _build_section_field(row: dict) -> tuple[np.ndarray, np.ndarray, np.ndarray]
     zeta = np.where(soil, float(row["zeta_soil"]), float(row["zeta_rock"]))
     smooth_m = float(row.get("vs_smooth_m", 0.0) or 0.0)
     if smooth_m > 0:
-        vs = np.stack([_smooth1d(vs[i], smooth_m) for i in range(vs.shape[0])])
-    factor = soil_variability(row, nz, nx)
+        vs = np.stack([_smooth1d(vs[i], smooth_m, dx_m=dz) for i in range(vs.shape[0])])
+    factor = soil_variability(row, nz, nx, dz_m=dz)
     if factor is not None:
         vs = np.where(soil, vs * factor, vs)
     return vs.astype(np.float64), zeta.astype(np.float64), ~soil
 
 
-def soil_variability(row: dict, nz: int, nx: int) -> np.ndarray | None:
+def soil_variability(row: dict, nz: int, nx: int, *, dz_m: float = DZ_M) -> np.ndarray | None:
     """Mean-one lognormal factor on soil Vs, or None when ``vs_cov`` is 0 or absent.
 
     Same field and transform as seiskit ``generate_gaussian_field_fft`` and
@@ -352,10 +389,10 @@ def soil_variability(row: dict, nz: int, nx: int) -> np.ndarray | None:
     rng = np.random.default_rng(int(float(row["field_seed"])))
     r_h = float(row.get("vs_corr_h_m", 50.0) or 50.0)
     r_v = r_h / float(row.get("vs_corr_aniso", 10.0) or 10.0)
-    kx, kz = np.meshgrid(2 * np.pi * np.fft.fftfreq(nx, d=DZ_M), 2 * np.pi * np.fft.fftfreq(nz, d=DZ_M))
+    kx, kz = np.meshgrid(2 * np.pi * np.fft.fftfreq(nx, d=dz_m), 2 * np.pi * np.fft.fftfreq(nz, d=dz_m))
     psd = (2 * np.pi * r_h * r_v) / (1 + (r_h * kx) ** 2 + (r_v * kz) ** 2) ** 1.5
     noise = rng.standard_normal((nz, nx)) + 1j * rng.standard_normal((nz, nx))
-    g = np.fft.ifft2(np.sqrt(psd / DZ_M**2) * noise).real
+    g = np.fft.ifft2(np.sqrt(psd / dz_m**2) * noise).real
     g = (g - g.mean()) / g.std()
     s = np.sqrt(np.log1p(cov**2))
     return np.exp(-0.5 * s**2 + s * np.clip(g, -2.0, 2.0))
@@ -388,7 +425,8 @@ def read_rows(path: Path) -> list[dict]:
         for k in (
             "duration_s", "vs_cov", "vs_corr_h_m", "vs_corr_aniso", "hx_m", "dt_s",
             "depth_m", "master_lx_m", "crop_x0_m", "step_width_m", "contact_blend_m",
-            "vs_smooth_m", "max_vs_ratio",
+            "vs_smooth_m", "max_vs_ratio", "min_soil_m", "left_slope_deg",
+            "right_slope_deg", "layer_split_frac",
         ):
             if out.get(k) not in ("", None):
                 out[k] = float(out[k])

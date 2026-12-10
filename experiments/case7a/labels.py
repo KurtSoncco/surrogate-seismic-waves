@@ -84,3 +84,81 @@ def calibrate_input_scale(
     """Median of ratio / 1D over the band and all supplied (laterally uniform) columns."""
     m = band_mask(freq, band)
     return float(np.median(np.asarray(tf_ratio)[..., m] / np.asarray(tf_1d)[..., m]))
+
+
+def complex_tf_over_input(
+    surface: np.ndarray,
+    input_acc: np.ndarray,
+    dt: float,
+    freq_target: np.ndarray,
+    *,
+    scale: float = 1.0,
+    window_s: float | None = LABEL_WINDOW_S,
+    water_level: float = 1e-6,
+) -> np.ndarray:
+    """Complex surface / (scale * input) transfer function on ``freq_target`` (e^{+i w t} convention).
+
+    Uses water-level regularized deconvolution in the frequency domain with a
+    fixed FFT length ``window_s``. Note that ``np.fft.rfft`` uses ``e^{-i w t}``;
+    taking the complex conjugate puts the transfer function into the ``e^{+i w t}``
+    convention of ``section_1d.outcrop_tf_rayleigh``.
+
+    Args:
+        surface: ``(n_time, n_chan)`` surface accelerations.
+        input_acc: ``(n_time,)`` injected input acceleration.
+        dt: sample interval [s].
+        freq_target: ``(n_freq,)`` target frequency axis [Hz].
+
+    Returns:
+        ``(n_chan, n_freq)`` complex64 array.
+    """
+    surf = np.asarray(surface, dtype=np.float64)
+    if surf.ndim == 1:
+        surf = surf[:, None]
+    inp = np.asarray(input_acc, dtype=np.float64)
+    n_time = surf.shape[0]
+    n_fft = int(round(float(window_s) / float(dt))) if window_s is not None else max(n_time, 8192)
+    if n_fft < n_time:
+        n_fft = n_time
+    # Standard rfft gives H(w) = exp(-i w tau) for causal delay tau, matching
+    # the causal phase of section_1d.outcrop_tf_rayleigh.
+    s_fft = np.fft.rfft(surf, n=n_fft, axis=0)  # (n_bins, n_chan)
+    i_fft = np.fft.rfft(inp, n=n_fft)  # (n_bins,)
+    i_pow = np.abs(i_fft) ** 2
+    wl = float(water_level) * float(np.max(i_pow))
+    h_full = (s_fft * np.conj(i_fft)[:, None]) / ((i_pow + wl)[:, None] * float(scale))
+    f_fft = np.fft.rfftfreq(n_fft, d=float(dt))
+    f_tgt = np.asarray(freq_target, dtype=np.float64)
+    re = np.stack([np.interp(f_tgt, f_fft, h_full[:, c].real) for c in range(surf.shape[1])], axis=0)
+    im = np.stack([np.interp(f_tgt, f_fft, h_full[:, c].imag) for c in range(surf.shape[1])], axis=0)
+    return (re + 1j * im).astype(np.complex64)
+
+
+def tail_energy_ratio(surface: np.ndarray, tail_frac: float = 0.10) -> float:
+    """Fraction of surface acceleration energy remaining in the last ``tail_frac`` of the record."""
+    arr = np.asarray(surface, dtype=np.float64)
+    n = arr.shape[0]
+    cut = max(1, int(round((1.0 - float(tail_frac)) * n)))
+    total = float(np.sum(arr * arr))
+    if total <= 0.0:
+        return 0.0
+    return float(np.sum(arr[cut:] * arr[cut:]) / total)
+
+
+def half_record_truncation_l1(
+    surface: np.ndarray,
+    input_acc: np.ndarray,
+    dt: float,
+    freq_target: np.ndarray,
+    *,
+    band: tuple[float, float] = (0.1, 0.4),
+    window_s: float | None = LABEL_WINDOW_S,
+) -> float:
+    """Mean |log|TF_T| - log|TF_{T/2}|| on ``band`` to quantify record-length leakage."""
+    half = surface.shape[0] // 2
+    h_full = complex_tf_over_input(surface, input_acc, dt, freq_target, window_s=window_s)
+    h_half = complex_tf_over_input(surface[:half], input_acc[:half], dt, freq_target, window_s=window_s)
+    m = band_mask(freq_target, band)
+    lf = np.log(np.maximum(np.abs(h_full[:, m]), 1e-6))
+    lh = np.log(np.maximum(np.abs(h_half[:, m]), 1e-6))
+    return float(np.mean(np.abs(lf - lh)))

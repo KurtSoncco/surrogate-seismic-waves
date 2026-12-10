@@ -51,7 +51,7 @@ STRIDE_M = 20
 BANDS = (("0.4-2.5", 0.4, 2.5), ("2.5-10", 2.5, 10.0), ("0.1-10", 0.1, 10.0))
 
 
-def _row(vs: np.ndarray) -> dict:
+def _row(vs: np.ndarray, *, duration_s: float = 100.0) -> dict:
     rock_vs = VS_SOIL_MPS
     deepest = int(np.argmax((vs <= rock_vs).sum(axis=0)))
     f0 = soil_quarter_wave_hz(vs[:, deepest], rock_vs)
@@ -70,16 +70,16 @@ def _row(vs: np.ndarray) -> dict:
         "motion_freq_hz": MOTION_FREQ_HZ,
         "f0_hz": f0,
         "deepest_x_m": float(deepest * DX_M),
-        "duration_s": 15.0,
+        "duration_s": float(duration_s),
         "density_kg_m3": 2000.0,
     }
 
 
-def _solve(vs: np.ndarray, row: dict) -> Path:
+def _solve(vs: np.ndarray, row: dict, *, duration_s: float = 100.0) -> Path:
     rock = vs >= VS_ROCK_MPS - 1.0
     xi_soil, xi_rock = qvs_xi(vs, rock)
     zeta = np.where(rock, xi_rock, xi_soil).astype(np.float64)
-    return simulate_fields(vs, zeta, rock.astype(np.float64), row, OUT, duration_s=15.0, pad_m=PAD_M)
+    return simulate_fields(vs, zeta, rock.astype(np.float64), row, OUT, duration_s=float(duration_s), pad_m=PAD_M)
 
 
 def _load_fp32(device: torch.device):

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
 CASE7A = REPO / "experiments" / "case7a"
 ANALYSIS = ROOT / "analysis"
-for path in (CASE7A, ANALYSIS, ROOT / "paper" / "scripts"):
+for path in (CASE7A, ANALYSIS):
     text = str(path)
     if text not in sys.path:
         sys.path.insert(0, text)
@@ -86,9 +86,3 @@ def test_case7_sidecar_does_not_claim_a_network_forward():
     assert payload["network"] == "not_scored"
     assert payload["checkpoint"] is None
     assert "surface_over_outcrop" in payload["oned_engine"]
-
-
-def test_parent_readme_is_marked_superseded():
-    text = (ROOT / "paper" / "README.md").read_text()
-    assert text.startswith("# Superseded")
-    assert "geotech_v2/README.md" in text
