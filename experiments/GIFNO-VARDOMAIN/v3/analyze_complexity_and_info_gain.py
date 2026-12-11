@@ -349,6 +349,66 @@ def main() -> None:
             f"{r['ood_dip_all_bits']:+.3f} | {r['ood_dip_test_skill']:.4f} |"
         )
 
+    ti_path = STAGING_DIR / "ti_f2_10hz_eval.json"
+    if ti_path.exists():
+        ti_data = json.loads(ti_path.read_text(encoding="utf-8"))
+        # Extract col and p128 from the first entry
+        first = next(iter(ti_data.values()))["bands"]
+        ti_rows = [
+            (
+                "LOGLO-POD (P128n128)",
+                first["mid"]["p128_log_l1"],
+                1.0 - first["mid"]["p128_log_l1"] / first["mid"]["col_log_l1"],
+                first["high"]["p128_log_l1"],
+                1.0 - first["high"]["p128_log_l1"] / first["high"]["col_log_l1"],
+                first["overall"]["p128_log_l1"],
+                1.0 - first["overall"]["p128_log_l1"] / first["overall"]["col_log_l1"],
+                first["overall"]["p128_pearson"],
+            )
+        ]
+        for label in ("GSR-ResNO (IID-500m)", "GSR-ResNO (IID-LocalScale)"):
+            if label in ti_data:
+                b = ti_data[label]["bands"]
+                ti_rows.append(
+                    (
+                        label,
+                        b["mid"]["v3_log_l1"],
+                        1.0 - b["mid"]["v3_log_l1"] / b["mid"]["col_log_l1"],
+                        b["high"]["v3_log_l1"],
+                        1.0 - b["high"]["v3_log_l1"] / b["high"]["col_log_l1"],
+                        b["overall"]["v3_log_l1"],
+                        1.0 - b["overall"]["v3_log_l1"] / b["overall"]["col_log_l1"],
+                        b["overall"]["v3_pearson"],
+                    )
+                )
+
+        md_lines.extend(
+            [
+                "",
+                "## 5. Zero-Shot Real-Basin Outlook: Treasure Island (`f2 = 10.0 Hz`, `dt = 0.01 s`, $W = 2000\\text{ m}$)",
+                "",
+                "| Method | Mid $\\mathcal{E}_{L_1}$ ($S_{\\mathrm{mid}}$) | High $\\mathcal{E}_{L_1}$ ($S_{\\mathrm{high}}$) | Overall $\\mathcal{E}_{L_1}$ | Overall Skill $S$ | Info Gain (bits) | Overall Pearson |",
+                "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+            ]
+        )
+        ti_tex = [
+            "\\begin{tabular}{lccccc}",
+            "\\toprule",
+            "Method & $S_{\\mathrm{mid}}$ & $S_{\\mathrm{high}}$ & Overall $\\mathcal{E}_{L_1}$ & Overall Skill $S$ & $\\Delta I$ (bits) \\\\",
+            "\\midrule",
+        ]
+        for name, e_m, s_m, e_h, s_h, e_o, s_o, r_o in ti_rows:
+            bits_o = _info_bits(s_o)
+            md_lines.append(
+                f"| {name} | {e_m:.4f} ({s_m:+.4f}) | {e_h:.4f} ({s_h:+.4f}) | "
+                f"{e_o:.4f} | {s_o:+.4f} | {bits_o:+.3f} | {r_o:.4f} |"
+            )
+            ti_tex.append(
+                f"{name} & {s_m:+.4f} & {s_h:+.4f} & {e_o:.4f} & {s_o:+.4f} & {bits_o:+.3f} \\\\"
+            )
+        ti_tex.extend(["\\bottomrule", "\\end{tabular}"])
+        (TABLES_DIR / "ti_f2_10hz_outlook.tex").write_text("\n".join(ti_tex) + "\n", encoding="utf-8")
+
     report_path = STAGING_DIR / "complexity_info_gain_report.md"
     report_path.write_text("\n".join(md_lines) + "\n", encoding="utf-8")
     print(f"Wrote {csv_path}, {tex_path}, and {report_path}")
